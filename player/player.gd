@@ -1,7 +1,7 @@
 class_name Player
 extends CharacterBody2D
 ## Rycerz: cały czas biegnie w prawo i skacze, a od ścian się odbija.
-## Na zjazdach nabiera prędkości. Punkt (0, 0) sceny to stopy postaci.
+## Robiąc slide na zjazdach, nabiera prędkości. Punkt (0, 0) sceny to stopy postaci.
 
 signal died
 
@@ -23,7 +23,7 @@ signal died
 @export var wall_bounce_speed := 700.0
 
 @export_group("Slide")
-## Ile prędkości biegu daje każdy piksel zjazdu w dół. Przy 0,4 to ok. 25 px/s na kafelek.
+## Ile prędkości biegu daje każdy piksel slide'u w dół zbocza. Przy 0,4 to ok. 25 px/s na kafelek.
 @export var slide_speed_gain := 0.4
 ## Ile prędkości biegu na sekundę zabiera slide poza zjazdem (px/s²), ale nie poniżej min_speed.
 @export var slide_friction := 150.0
@@ -91,7 +91,7 @@ func _physics_process(delta: float) -> void:
 	elif is_on_floor():
 		if not is_on_wall():
 			velocity.x = run_velocity # Nachylenie podłoża nie zmienia tempa biegu.
-		if was_on_floor and run_velocity > 0.0:
+		if _is_low and was_on_floor and run_velocity > 0.0:
 			_gain_slide_speed(global_position.y - previous_y)
 
 
@@ -124,11 +124,8 @@ func _floor_slope() -> float:
 	return -normal.x / normal.y if is_on_floor() else 0.0
 
 
-## Na zjeździe slide włącza się sam, gdzie indziej na ziemi trzeba trzymać przycisk.
 func _wants_slide() -> bool:
-	if not is_on_floor() or velocity.x <= 0.0:
-		return false
-	return _floor_slope() > 0.0 or Input.is_action_pressed("slide")
+	return is_on_floor() and velocity.x > 0.0 and Input.is_action_pressed("slide")
 
 
 ## Zmienia wysokość kolizji tak, żeby stopy zostały w miejscu.
