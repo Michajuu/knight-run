@@ -1,15 +1,29 @@
 class_name Level
 extends Node2D
-## Wspólna logika każdego poziomu: start na SpawnPoint, powrót po dotarciu do mety.
+## Wspólna logika każdego poziomu: start na SpawnPoint, powrót po mecie lub śmierci.
+## Przepaść to po prostu dziura w kafelkach: gracz ginie poniżej najniższego z nich.
 
+## Jak daleko pod najniższym kafelkiem gracz ginie (px).
+@export var death_margin := 64.0
+
+var _death_y := 0.0
+
+@onready var _ground: TileMapLayer = $Ground
 @onready var _player: Player = $Player
 @onready var _spawn_point: Marker2D = $SpawnPoint
 @onready var _finish: Finish = $Finish
 
 
 func _ready() -> void:
+	var bottom := _ground.get_used_rect().end.y * _ground.tile_set.tile_size.y
+	_death_y = _ground.to_global(Vector2(0.0, bottom)).y + death_margin
 	_finish.reached.connect(respawn_player)
 	respawn_player()
+
+
+func _physics_process(_delta: float) -> void:
+	if _player.global_position.y > _death_y:
+		respawn_player()
 
 
 func respawn_player() -> void:
