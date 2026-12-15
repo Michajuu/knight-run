@@ -7,17 +7,20 @@ signal died
 
 ## Prędkość biegu na starcie i po każdym odrodzeniu (px/s).
 @export var base_speed := 600.0
-## Najmniejsza możliwa prędkość biegu (px/s). Uderzenie w ścianę przy niej zabija.
+## Najmniejsza możliwa prędkość biegu (px/s).
 @export var min_speed := 400.0
 ## Największa możliwa prędkość biegu (px/s).
 @export var max_speed := 1000.0
+## O ile sama rośnie prędkość biegu w ciągu sekundy (px/s²). Nie działa przy hamowaniu slide'em.
+@export var speed_growth := 10.0
 @export var gravity := 2400.0
 @export var max_fall_speed := 1400.0
 ## Jak szybko gracz wraca do swojej prędkości biegu, np. po odbiciu (px/s²).
 @export var acceleration := 1600.0
 
 @export_group("Ściany")
-## Ile prędkości biegu zabiera uderzenie w ścianę (px/s), ale nie poniżej min_speed.
+## Ile prędkości biegu zabiera uderzenie w ścianę (px/s).
+## Zabija, jeśli prędkość spadłaby przez to poniżej min_speed.
 @export var wall_speed_loss := 100.0
 ## Prędkość odrzutu w lewo po uderzeniu w ścianę (px/s).
 @export var wall_bounce_speed := 700.0
@@ -73,6 +76,8 @@ func _physics_process(delta: float) -> void:
 	_set_low(Input.is_action_pressed("slide") or (_is_low and not _can_stand_up()))
 	if _is_low and is_on_floor() and velocity.x > 0.0 and _floor_slope() <= 0.0:
 		speed = maxf(speed - slide_friction * delta, min_speed)
+	elif velocity.x > 0.0:
+		speed = minf(speed + speed_growth * delta, max_speed)
 	velocity.x = move_toward(velocity.x, speed, acceleration * delta)
 	var was_on_floor := is_on_floor()
 	if was_on_floor:
@@ -166,11 +171,15 @@ func _gain_slide_speed(descent: float) -> void:
 		speed = minf(speed + descent * slide_speed_gain, max_speed)
 
 
+func would_wall_kill() -> bool:
+	return speed - wall_speed_loss < min_speed
+
+
 func _hit_wall() -> void:
-	if speed <= min_speed:
+	if would_wall_kill():
 		die()
 		return
-	speed = maxf(speed - wall_speed_loss, min_speed)
+	speed -= wall_speed_loss
 	velocity.x = -wall_bounce_speed
 
 

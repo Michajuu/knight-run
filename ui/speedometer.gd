@@ -1,11 +1,10 @@
 class_name Speedometer
 extends Control
 ## Prędkościomierz: pokazuje prędkość biegu gracza (Player.speed), od minimalnej w górę.
-## Wskazówka na czerwonym początku skali: następne uderzenie w ścianę zabija.
+## Wskazówka na czerwonym polu: następne uderzenie w ścianę zabija.
 
 const START_ANGLE := deg_to_rad(135.0)
 const SWEEP := deg_to_rad(270.0)
-const DANGER_SWEEP := deg_to_rad(14.0)
 const ARC_WIDTH := 8.0
 
 const BACK_COLOR := Color(0.08, 0.1, 0.16, 0.85)
@@ -36,11 +35,11 @@ func _draw() -> void:
 	var center := size / 2.0
 	var radius := minf(size.x, size.y) / 2.0
 	var arc_radius := radius - 12.0
-	var in_danger := player.speed <= player.min_speed
+	var danger_angle := _angle(player.min_speed + player.wall_speed_loss)
 
 	draw_circle(center, radius, BACK_COLOR, true, -1.0, true)
-	draw_arc(center, arc_radius, START_ANGLE + DANGER_SWEEP, START_ANGLE + SWEEP, 48, DIAL_COLOR, ARC_WIDTH, true)
-	draw_arc(center, arc_radius, START_ANGLE, START_ANGLE + DANGER_SWEEP, 16, DANGER_COLOR, ARC_WIDTH, true)
+	draw_arc(center, arc_radius, danger_angle, START_ANGLE + SWEEP, 48, DIAL_COLOR, ARC_WIDTH, true)
+	draw_arc(center, arc_radius, START_ANGLE, danger_angle, 16, DANGER_COLOR, ARC_WIDTH, true)
 
 	for i in int((player.max_speed - player.min_speed) / tick_step) + 1:
 		var tick := Vector2.from_angle(_angle(player.min_speed + i * tick_step))
@@ -51,7 +50,7 @@ func _draw() -> void:
 	draw_circle(center, 7.0, NEEDLE_COLOR, true, -1.0, true)
 
 	draw_string(get_theme_default_font(), Vector2(0.0, center.y + radius * 0.68), str(roundi(player.speed)),
-			HORIZONTAL_ALIGNMENT_CENTER, size.x, 26, DANGER_COLOR if in_danger else DIAL_COLOR)
+			HORIZONTAL_ALIGNMENT_CENTER, size.x, 26, DANGER_COLOR if player.would_wall_kill() else DIAL_COLOR)
 
 
 func _angle(speed: float) -> float:
