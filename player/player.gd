@@ -31,7 +31,11 @@ signal died
 @export var slide_height := 56.0
 ## Ile razy szersza jest postać podczas slide'u (tylko wygląd).
 @export var slide_stretch := 1.3
-## Jak szybko postać pochyla się do podłoża i spłaszcza (tylko wygląd).
+
+@export_group("Wygląd")
+## Skala postaci przy najszybszym spadaniu: węższa i wyższa (tylko wygląd).
+@export var fall_stretch := Vector2(0.7, 1.45)
+## Jak szybko postać zmienia kształt i pochylenie.
 @export var tilt_response := 25.0
 
 @export_group("Skok")
@@ -54,6 +58,7 @@ var _jump_rising := false
 var _is_low := false
 
 @onready var _visual: Node2D = $Visual
+@onready var _speed_lines: SpeedLines = $SpeedLines
 @onready var _collision: CollisionShape2D = $CollisionShape2D
 @onready var _shape: RectangleShape2D = _collision.shape
 @onready var _half_width := _shape.size.x / 2.0
@@ -97,11 +102,14 @@ func _physics_process(delta: float) -> void:
 
 func _process(delta: float) -> void:
 	var weight := 1.0 - exp(-tilt_response * delta)
-	var low_scale := Vector2(slide_stretch, slide_height / _stand_height)
-	_visual.scale = _visual.scale.lerp(low_scale if _is_low else Vector2.ONE, weight)
+	_visual.scale = _visual.scale.lerp(_target_scale(), weight)
 	_visual.rotation = lerp_angle(_visual.rotation, atan(_floor_slope()), weight)
 	# Kolizja stoi na zboczu rogiem, więc obrazek trzeba opuścić do podłoża.
 	_visual.position.y = _half_width * absf(tan(_visual.rotation))
+
+	var body := Rect2(_collision.global_position - _shape.size / 2.0, _shape.size)
+	# Wybicie w górę nie robi pasków, tylko bieg i spadanie.
+	_speed_lines.emit_behind(body, Vector2(velocity.x, maxf(velocity.y, 0.0)), delta)
 
 
 func respawn(spawn_position: Vector2) -> void:
@@ -116,6 +124,14 @@ func respawn(spawn_position: Vector2) -> void:
 
 func die() -> void:
 	died.emit()
+
+
+func _target_scale() -> Vector2:
+	if _is_low:
+		return Vector2(slide_stretch, slide_height / _stand_height)
+	if is_on_floor():
+		return Vector2.ONE
+	return Vector2.ONE.lerp(fall_stretch, clampf(velocity.y / max_fall_speed, 0.0, 1.0))
 
 
 ## Nachylenie podłogi: 0 = płasko, 1 = zjazd w prawo pod 45°, -1 = podjazd pod 45°.
