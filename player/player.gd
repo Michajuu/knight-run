@@ -27,7 +27,7 @@ signal died
 @export var slide_speed_gain := 0.4
 ## Ile prędkości biegu na sekundę zabiera slide poza zjazdem (px/s²), ale nie poniżej min_speed.
 @export var slide_friction := 150.0
-## Wysokość gracza podczas slide'u (px). Wysokość na stojąco to rozmiar CollisionShape2D.
+## Wysokość gracza podczas slide'u i kucania w powietrzu (px). Wysokość na stojąco to rozmiar CollisionShape2D.
 @export var slide_height := 56.0
 ## Ile razy szersza jest postać podczas slide'u (tylko wygląd).
 @export var slide_stretch := 1.3
@@ -50,7 +50,7 @@ var speed := 0.0
 var _coyote_left := 0.0
 var _jump_buffer_left := 0.0
 var _jump_rising := false
-## Gracz jest obniżony: robi slide albo nie ma miejsca, żeby wstać.
+## Gracz jest obniżony: robi slide, kuca w powietrzu albo nie ma miejsca, żeby wstać.
 var _is_low := false
 
 @onready var _visual: Node2D = $Visual
@@ -65,7 +65,7 @@ func _ready() -> void:
 
 
 func _physics_process(delta: float) -> void:
-	_set_low(_wants_slide() or (_is_low and not _can_stand_up()))
+	_set_low(Input.is_action_pressed("slide") or (_is_low and not _can_stand_up()))
 	if _is_low and is_on_floor() and velocity.x > 0.0 and _floor_slope() <= 0.0:
 		speed = maxf(speed - slide_friction * delta, min_speed)
 	velocity.x = move_toward(velocity.x, speed, acceleration * delta)
@@ -122,10 +122,6 @@ func die() -> void:
 func _floor_slope() -> float:
 	var normal := get_floor_normal()
 	return -normal.x / normal.y if is_on_floor() else 0.0
-
-
-func _wants_slide() -> bool:
-	return is_on_floor() and velocity.x > 0.0 and Input.is_action_pressed("slide")
 
 
 ## Zmienia wysokość kolizji tak, żeby stopy zostały w miejscu.
