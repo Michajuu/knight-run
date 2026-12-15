@@ -25,7 +25,9 @@ signal died
 @export_group("Zjazd")
 ## Ile prędkości biegu daje każdy piksel zjazdu w dół. Przy 0,4 to ok. 25 px/s na kafelek.
 @export var slide_speed_gain := 0.4
-## Jak szybko postać pochyla się do nachylenia podłoża (tylko wygląd).
+## Skala postaci podczas zjazdu: szersza i niższa (tylko wygląd, kolizja się nie zmienia).
+@export var slide_squash := Vector2(1.3, 0.55)
+## Jak szybko postać pochyla się do podłoża i spłaszcza (tylko wygląd).
 @export var tilt_response := 25.0
 
 @export_group("Skok")
@@ -83,7 +85,10 @@ func _physics_process(delta: float) -> void:
 
 func _process(delta: float) -> void:
 	var weight := 1.0 - exp(-tilt_response * delta)
-	_visual.rotation = lerp_angle(_visual.rotation, atan(_floor_slope()), weight)
+	var slope := _floor_slope()
+	var is_sliding := slope > 0.0 and velocity.x > 0.0
+	_visual.scale = _visual.scale.lerp(slide_squash if is_sliding else Vector2.ONE, weight)
+	_visual.rotation = lerp_angle(_visual.rotation, atan(slope), weight)
 	# Kolizja stoi na zboczu rogiem, więc obrazek trzeba opuścić do podłoża.
 	_visual.position.y = _half_width * absf(tan(_visual.rotation))
 
