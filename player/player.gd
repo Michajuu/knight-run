@@ -5,17 +5,19 @@ extends CharacterBody2D
 signal died
 
 ## Prędkość biegu na starcie i po każdym odrodzeniu (px/s).
-@export var base_speed := 400.0
+@export var base_speed := 600.0
+## Najmniejsza możliwa prędkość biegu (px/s). Uderzenie w ścianę przy niej zabija.
+@export var min_speed := 400.0
 @export var gravity := 2400.0
 @export var max_fall_speed := 1400.0
 ## Jak szybko gracz wraca do swojej prędkości biegu, np. po odbiciu (px/s²).
 @export var acceleration := 1600.0
 
 @export_group("Ściany")
-## Ile prędkości biegu zabiera uderzenie w ścianę (px/s). Utrata całej zabija.
+## Ile prędkości biegu zabiera uderzenie w ścianę (px/s), ale nie poniżej min_speed.
 @export var wall_speed_loss := 100.0
 ## Prędkość odrzutu w lewo po uderzeniu w ścianę (px/s).
-@export var wall_bounce_speed := 400.0
+@export var wall_bounce_speed := 700.0
 
 @export_group("Skok")
 ## Prędkość wybicia w górę (px/s). Przy 900 skok ma ok. 2,5 kafelka wysokości.
@@ -68,11 +70,11 @@ func die() -> void:
 
 
 func _hit_wall() -> void:
-	speed = maxf(speed - wall_speed_loss, 0.0)
-	if speed <= 0.0:
+	if speed <= min_speed:
 		die()
-	else:
-		velocity.x = -wall_bounce_speed
+		return
+	speed = maxf(speed - wall_speed_loss, min_speed)
+	velocity.x = -wall_bounce_speed
 
 
 func _update_jump(delta: float) -> void:

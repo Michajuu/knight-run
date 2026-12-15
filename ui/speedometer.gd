@@ -1,10 +1,11 @@
 class_name Speedometer
 extends Control
-## Prędkościomierz: pokazuje prędkość biegu gracza (Player.speed).
-## Na czerwonym polu następne uderzenie w ścianę zabija.
+## Prędkościomierz: pokazuje prędkość biegu gracza (Player.speed), od minimalnej w górę.
+## Wskazówka na czerwonym początku skali: następne uderzenie w ścianę zabija.
 
 const START_ANGLE := deg_to_rad(135.0)
 const SWEEP := deg_to_rad(270.0)
+const DANGER_SWEEP := deg_to_rad(14.0)
 const ARC_WIDTH := 8.0
 
 const BACK_COLOR := Color(0.08, 0.1, 0.16, 0.85)
@@ -13,7 +14,7 @@ const DANGER_COLOR := Color(1.0, 0.3, 0.3)
 const NEEDLE_COLOR := Color(1.0, 0.8, 0.2)
 
 ## Prędkość na końcu skali (px/s). Przy większej wskazówka stoi na końcu.
-@export var max_speed := 800.0
+@export var max_speed := 1000.0
 ## Co ile px/s rysować kreskę na skali.
 @export var tick_step := 100.0
 ## Jak szybko wskazówka dogania prawdziwą prędkość.
@@ -37,15 +38,14 @@ func _draw() -> void:
 	var center := size / 2.0
 	var radius := minf(size.x, size.y) / 2.0
 	var arc_radius := radius - 12.0
-	var danger_speed := player.wall_speed_loss
-	var in_danger := player.speed <= danger_speed
+	var in_danger := player.speed <= player.min_speed
 
 	draw_circle(center, radius, BACK_COLOR, true, -1.0, true)
-	draw_arc(center, arc_radius, _angle(danger_speed), _angle(max_speed), 48, DIAL_COLOR, ARC_WIDTH, true)
-	draw_arc(center, arc_radius, _angle(0.0), _angle(danger_speed), 16, DANGER_COLOR, ARC_WIDTH, true)
+	draw_arc(center, arc_radius, START_ANGLE + DANGER_SWEEP, START_ANGLE + SWEEP, 48, DIAL_COLOR, ARC_WIDTH, true)
+	draw_arc(center, arc_radius, START_ANGLE, START_ANGLE + DANGER_SWEEP, 16, DANGER_COLOR, ARC_WIDTH, true)
 
-	for i in int(max_speed / tick_step) + 1:
-		var tick := Vector2.from_angle(_angle(i * tick_step))
+	for i in int((max_speed - player.min_speed) / tick_step) + 1:
+		var tick := Vector2.from_angle(_angle(player.min_speed + i * tick_step))
 		draw_line(center + tick * (arc_radius - 16.0), center + tick * (arc_radius - 6.0), DIAL_COLOR, 2.0, true)
 
 	var needle := Vector2.from_angle(_angle(_shown_speed))
@@ -57,4 +57,4 @@ func _draw() -> void:
 
 
 func _angle(speed: float) -> float:
-	return START_ANGLE + SWEEP * clampf(speed / max_speed, 0.0, 1.0)
+	return START_ANGLE + SWEEP * clampf(inverse_lerp(player.min_speed, max_speed, speed), 0.0, 1.0)
