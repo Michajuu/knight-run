@@ -27,8 +27,10 @@ signal died
 @export var slide_speed_gain := 0.4
 ## Ile prędkości biegu na sekundę zabiera slide poza zjazdem (px/s²), ale nie poniżej min_speed.
 @export var slide_friction := 150.0
-## Skala postaci podczas slide'u: szersza i niższa (tylko wygląd, kolizja się nie zmienia).
-@export var slide_squash := Vector2(1.3, 0.55)
+## Wysokość gracza podczas slide'u (px). Wysokość na stojąco to rozmiar CollisionShape2D.
+@export var slide_height := 56.0
+## Ile razy szersza jest postać podczas slide'u (tylko wygląd).
+@export var slide_stretch := 1.3
 ## Jak szybko postać pochyla się do podłoża i spłaszcza (tylko wygląd).
 @export var tilt_response := 25.0
 
@@ -48,9 +50,14 @@ var speed := 0.0
 var _coyote_left := 0.0
 var _jump_buffer_left := 0.0
 var _jump_rising := false
+## Gracz jest obniżony: robi slide albo nie ma miejsca, żeby wstać.
+var _is_low := false
 
 @onready var _visual: Node2D = $Visual
-@onready var _half_width: float = ($CollisionShape2D.shape as RectangleShape2D).size.x / 2.0
+@onready var _collision: CollisionShape2D = $CollisionShape2D
+@onready var _shape: RectangleShape2D = _collision.shape
+@onready var _half_width := _shape.size.x / 2.0
+@onready var _stand_height := _shape.size.y
 
 
 func _ready() -> void:
@@ -58,6 +65,9 @@ func _ready() -> void:
 
 
 func _physics_process(delta: float) -> void:
+	_set_low(_wants_slide() or (_is_low and not _can_stand_up()))
+	if _is_low and is_on_floor() and velocity.x > 0.0 and _floor_slope() <= 0.0:
+		speed = maxf(speed - slide_friction * delta, min_speed)
 	velocity.x = move_toward(velocity.x, speed, acceleration * delta)
 	var was_on_floor := is_on_floor()
 	if was_on_floor:
@@ -83,13 +93,12 @@ func _physics_process(delta: float) -> void:
 			velocity.x = run_velocity # Nachylenie podłoża nie zmienia tempa biegu.
 		if was_on_floor and run_velocity > 0.0:
 			_gain_slide_speed(global_position.y - previous_y)
-		if _is_sliding() and _floor_slope() <= 0.0:
-			speed = maxf(speed - slide_friction * delta, min_speed)
 
 
 func _process(delta: float) -> void:
 	var weight := 1.0 - exp(-tilt_response * delta)
-	_visual.scale = _visual.scale.lerp(slide_squash if _is_sliding() else Vector2.ONE, weight)
+	var low_scale := Vector2(slide_stretch, slide_height / _stand_height)
+	_visual.scale = _visual.scale.lerp(low_scale if _is_low else Vector2.ONE, weight)
 	_visual.rotation = lerp_angle(_visual.rotation, atan(_floor_slope()), weight)
 	# Kolizja stoi na zboczu rogiem, więc obrazek trzeba opuścić do podłoża.
 	_visual.position.y = _half_width * absf(tan(_visual.rotation))
@@ -102,6 +111,7 @@ func respawn(spawn_position: Vector2) -> void:
 	_coyote_left = 0.0
 	_jump_buffer_left = 0.0
 	_jump_rising = false
+	_set_low(false)
 
 
 func die() -> void:
@@ -115,10 +125,31 @@ func _floor_slope() -> float:
 
 
 ## Na zjeździe slide włącza się sam, gdzie indziej na ziemi trzeba trzymać przycisk.
-func _is_sliding() -> bool:
+func _wants_slide() -> bool:
 	if not is_on_floor() or velocity.x <= 0.0:
 		return false
 	return _floor_slope() > 0.0 or Input.is_action_pressed("slide")
+
+
+## Zmienia wysokość kolizji tak, żeby stopy zostały w miejscu.
+func _set_low(low: bool) -> void:
+	if low == _is_low:
+		return
+	_is_low = low
+	_shape.size.y = slide_height if low else _stand_height
+	_collision.position.y = -_shape.size.y / 2.0
+
+
+## Czy nad obniżonym graczem jest miejsce na głowę.
+func _can_stand_up() -> bool:
+	var head := RectangleShape2D.new()
+	head.size = Vector2(_shape.size.x - 0.5, _stand_height - slide_height)
+	var query := PhysicsShapeQueryParameters2D.new()
+	query.shape = head
+	query.transform = Transform2D(0.0, global_position + Vector2(0.0, -(slide_height + _stand_height) / 2.0))
+	query.collision_mask = collision_mask
+	query.exclude = [get_rid()]
+	return get_world_2d().direct_space_state.intersect_shape(query, 1).is_empty()
 
 
 func _gain_slide_speed(descent: float) -> void:
