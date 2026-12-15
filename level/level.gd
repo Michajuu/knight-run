@@ -3,6 +3,8 @@ extends Node2D
 ## Wspólna logika każdego poziomu: start na SpawnPoint, powrót po mecie lub śmierci.
 ## Przepaść to po prostu dziura w kafelkach: gracz ginie poniżej najniższego z nich.
 
+const HUD_SCENE := preload("res://ui/hud.tscn")
+
 ## Jak daleko pod najniższym kafelkiem gracz ginie (px).
 @export var death_margin := 64.0
 
@@ -19,6 +21,11 @@ func _ready() -> void:
 	_death_y = _ground.to_global(Vector2(0.0, bottom)).y + death_margin
 	_finish.reached.connect(respawn_player)
 	_player.died.connect(respawn_player)
+
+	var hud: Hud = HUD_SCENE.instantiate()
+	add_child(hud)
+	hud.setup(_player)
+
 	respawn_player()
 
 
