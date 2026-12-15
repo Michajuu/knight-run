@@ -13,8 +13,6 @@ const DIAL_COLOR := Color(0.85, 0.85, 0.9)
 const DANGER_COLOR := Color(1.0, 0.3, 0.3)
 const NEEDLE_COLOR := Color(1.0, 0.8, 0.2)
 
-## Prędkość na końcu skali (px/s). Przy większej wskazówka stoi na końcu.
-@export var max_speed := 1000.0
 ## Co ile px/s rysować kreskę na skali.
 @export var tick_step := 100.0
 ## Jak szybko wskazówka dogania prawdziwą prędkość.
@@ -44,7 +42,7 @@ func _draw() -> void:
 	draw_arc(center, arc_radius, START_ANGLE + DANGER_SWEEP, START_ANGLE + SWEEP, 48, DIAL_COLOR, ARC_WIDTH, true)
 	draw_arc(center, arc_radius, START_ANGLE, START_ANGLE + DANGER_SWEEP, 16, DANGER_COLOR, ARC_WIDTH, true)
 
-	for i in int((max_speed - player.min_speed) / tick_step) + 1:
+	for i in int((player.max_speed - player.min_speed) / tick_step) + 1:
 		var tick := Vector2.from_angle(_angle(player.min_speed + i * tick_step))
 		draw_line(center + tick * (arc_radius - 16.0), center + tick * (arc_radius - 6.0), DIAL_COLOR, 2.0, true)
 
@@ -57,4 +55,4 @@ func _draw() -> void:
 
 
 func _angle(speed: float) -> float:
-	return START_ANGLE + SWEEP * clampf(inverse_lerp(player.min_speed, max_speed, speed), 0.0, 1.0)
+	return START_ANGLE + SWEEP * clampf(inverse_lerp(player.min_speed, player.max_speed, speed), 0.0, 1.0)

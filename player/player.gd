@@ -1,6 +1,7 @@
 class_name Player
 extends CharacterBody2D
-## Rycerz: cały czas biegnie w prawo i skacze, a od ścian się odbija. Punkt (0, 0) sceny to stopy postaci.
+## Rycerz: cały czas biegnie w prawo i skacze, a od ścian się odbija.
+## Na zjazdach nabiera prędkości. Punkt (0, 0) sceny to stopy postaci.
 
 signal died
 
@@ -8,6 +9,8 @@ signal died
 @export var base_speed := 600.0
 ## Najmniejsza możliwa prędkość biegu (px/s). Uderzenie w ścianę przy niej zabija.
 @export var min_speed := 400.0
+## Największa możliwa prędkość biegu (px/s).
+@export var max_speed := 1000.0
 @export var gravity := 2400.0
 @export var max_fall_speed := 1400.0
 ## Jak szybko gracz wraca do swojej prędkości biegu, np. po odbiciu (px/s²).
@@ -18,6 +21,12 @@ signal died
 @export var wall_speed_loss := 100.0
 ## Prędkość odrzutu w lewo po uderzeniu w ścianę (px/s).
 @export var wall_bounce_speed := 700.0
+
+@export_group("Zjazd")
+## Ile prędkości biegu daje każdy piksel zjazdu w dół. Przy 0,4 to ok. 25 px/s na kafelek.
+@export var slide_speed_gain := 0.4
+## Jak szybko postać pochyla się do nachylenia podłoża (tylko wygląd).
+@export var tilt_response := 25.0
 
 @export_group("Skok")
 ## Prędkość wybicia w górę (px/s). Przy 900 skok ma ok. 2,5 kafelka wysokości.
@@ -36,6 +45,9 @@ var _coyote_left := 0.0
 var _jump_buffer_left := 0.0
 var _jump_rising := false
 
+@onready var _visual: Node2D = $Visual
+@onready var _half_width: float = ($CollisionShape2D.shape as RectangleShape2D).size.x / 2.0
+
 
 func _ready() -> void:
 	speed = base_speed
@@ -43,17 +55,37 @@ func _ready() -> void:
 
 func _physics_process(delta: float) -> void:
 	velocity.x = move_toward(velocity.x, speed, acceleration * delta)
-	if is_on_floor():
+	var was_on_floor := is_on_floor()
+	if was_on_floor:
 		_coyote_left = coyote_time
+		velocity.y = velocity.x * _floor_slope()
 	else:
 		_coyote_left -= delta
 		velocity.y = minf(velocity.y + gravity * delta, max_fall_speed)
-	_update_jump(delta)
+	var jumped := _update_jump(delta)
 
-	var was_moving_right := velocity.x > 0.0
+	var run_velocity := velocity.x
+	var previous_y := global_position.y
 	move_and_slide()
-	if was_moving_right and is_on_wall() and get_wall_normal().x < 0.0:
+	if was_on_floor and not jumped and not is_on_floor():
+		# Na podjeździe Godot sam nie dociska do podłogi.
+		velocity.y = maxf(velocity.y, 0.0)
+		apply_floor_snap()
+
+	if run_velocity > 0.0 and is_on_wall() and get_wall_normal().x < 0.0:
 		_hit_wall()
+	elif is_on_floor():
+		if not is_on_wall():
+			velocity.x = run_velocity # Nachylenie podłoża nie zmienia tempa biegu.
+		if was_on_floor and run_velocity > 0.0:
+			_gain_slide_speed(global_position.y - previous_y)
+
+
+func _process(delta: float) -> void:
+	var weight := 1.0 - exp(-tilt_response * delta)
+	_visual.rotation = lerp_angle(_visual.rotation, atan(_floor_slope()), weight)
+	# Kolizja stoi na zboczu rogiem, więc obrazek trzeba opuścić do podłoża.
+	_visual.position.y = _half_width * absf(tan(_visual.rotation))
 
 
 func respawn(spawn_position: Vector2) -> void:
@@ -69,6 +101,17 @@ func die() -> void:
 	died.emit()
 
 
+## Nachylenie podłogi: 0 = płasko, 1 = zjazd w prawo pod 45°, -1 = podjazd pod 45°.
+func _floor_slope() -> float:
+	var normal := get_floor_normal()
+	return -normal.x / normal.y if is_on_floor() else 0.0
+
+
+func _gain_slide_speed(descent: float) -> void:
+	if descent > 0.0:
+		speed = minf(speed + descent * slide_speed_gain, max_speed)
+
+
 func _hit_wall() -> void:
 	if speed <= min_speed:
 		die()
@@ -77,13 +120,15 @@ func _hit_wall() -> void:
 	velocity.x = -wall_bounce_speed
 
 
-func _update_jump(delta: float) -> void:
+## Zwraca true, jeśli gracz wybił się w tej klatce.
+func _update_jump(delta: float) -> bool:
 	if Input.is_action_just_pressed("jump"):
 		_jump_buffer_left = jump_buffer_time
 	else:
 		_jump_buffer_left -= delta
 
-	if _jump_buffer_left > 0.0 and _coyote_left > 0.0:
+	var jumped := _jump_buffer_left > 0.0 and _coyote_left > 0.0
+	if jumped:
 		velocity.y = -jump_velocity
 		_jump_buffer_left = 0.0
 		_coyote_left = 0.0
@@ -95,3 +140,4 @@ func _update_jump(delta: float) -> void:
 		elif not Input.is_action_pressed("jump"):
 			velocity.y *= jump_cut
 			_jump_rising = false
+	return jumped
