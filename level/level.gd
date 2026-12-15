@@ -18,12 +18,13 @@ func _ready() -> void:
 	var bottom := _ground.get_used_rect().end.y * _ground.tile_set.tile_size.y
 	_death_y = _ground.to_global(Vector2(0.0, bottom)).y + death_margin
 	_finish.reached.connect(respawn_player)
+	_player.died.connect(respawn_player)
 	respawn_player()
 
 
 func _physics_process(_delta: float) -> void:
 	if _player.global_position.y > _death_y:
-		respawn_player()
+		_player.die()
 
 
 func respawn_player() -> void:

@@ -1,11 +1,21 @@
 class_name Player
 extends CharacterBody2D
-## Rycerz: cały czas biegnie w prawo i skacze. Punkt (0, 0) sceny to stopy postaci.
+## Rycerz: cały czas biegnie w prawo i skacze, a od ścian się odbija. Punkt (0, 0) sceny to stopy postaci.
+
+signal died
 
 ## Prędkość biegu na starcie i po każdym odrodzeniu (px/s).
 @export var base_speed := 400.0
 @export var gravity := 2400.0
 @export var max_fall_speed := 1400.0
+## Jak szybko gracz wraca do swojej prędkości biegu, np. po odbiciu (px/s²).
+@export var acceleration := 1600.0
+
+@export_group("Ściany")
+## Ile prędkości biegu zabiera uderzenie w ścianę (px/s). Utrata całej zabija.
+@export var wall_speed_loss := 100.0
+## Prędkość odrzutu w lewo po uderzeniu w ścianę (px/s).
+@export var wall_bounce_speed := 400.0
 
 @export_group("Skok")
 ## Prędkość wybicia w górę (px/s). Przy 900 skok ma ok. 2,5 kafelka wysokości.
@@ -17,7 +27,7 @@ extends CharacterBody2D
 ## Ile sekund przed lądowaniem można wcisnąć skok, żeby zadziałał przy lądowaniu.
 @export var jump_buffer_time := 0.1
 
-## Aktualna prędkość biegu (px/s).
+## Prędkość biegu, do której gracz dąży (px/s). Chwilowa, np. w odrzucie, to velocity.x.
 var speed := 0.0
 
 var _coyote_left := 0.0
@@ -30,23 +40,39 @@ func _ready() -> void:
 
 
 func _physics_process(delta: float) -> void:
-	velocity.x = speed
+	velocity.x = move_toward(velocity.x, speed, acceleration * delta)
 	if is_on_floor():
 		_coyote_left = coyote_time
 	else:
 		_coyote_left -= delta
 		velocity.y = minf(velocity.y + gravity * delta, max_fall_speed)
 	_update_jump(delta)
+
+	var was_moving_right := velocity.x > 0.0
 	move_and_slide()
+	if was_moving_right and is_on_wall() and get_wall_normal().x < 0.0:
+		_hit_wall()
 
 
 func respawn(spawn_position: Vector2) -> void:
 	global_position = spawn_position
-	velocity = Vector2.ZERO
 	speed = base_speed
+	velocity = Vector2(speed, 0.0)
 	_coyote_left = 0.0
 	_jump_buffer_left = 0.0
 	_jump_rising = false
+
+
+func die() -> void:
+	died.emit()
+
+
+func _hit_wall() -> void:
+	speed = maxf(speed - wall_speed_loss, 0.0)
+	if speed <= 0.0:
+		die()
+	else:
+		velocity.x = -wall_bounce_speed
 
 
 func _update_jump(delta: float) -> void:
