@@ -22,10 +22,12 @@ signal died
 ## Prędkość odrzutu w lewo po uderzeniu w ścianę (px/s).
 @export var wall_bounce_speed := 700.0
 
-@export_group("Zjazd")
+@export_group("Slide")
 ## Ile prędkości biegu daje każdy piksel zjazdu w dół. Przy 0,4 to ok. 25 px/s na kafelek.
 @export var slide_speed_gain := 0.4
-## Skala postaci podczas zjazdu: szersza i niższa (tylko wygląd, kolizja się nie zmienia).
+## Ile prędkości biegu na sekundę zabiera slide poza zjazdem (px/s²), ale nie poniżej min_speed.
+@export var slide_friction := 150.0
+## Skala postaci podczas slide'u: szersza i niższa (tylko wygląd, kolizja się nie zmienia).
 @export var slide_squash := Vector2(1.3, 0.55)
 ## Jak szybko postać pochyla się do podłoża i spłaszcza (tylko wygląd).
 @export var tilt_response := 25.0
@@ -81,14 +83,14 @@ func _physics_process(delta: float) -> void:
 			velocity.x = run_velocity # Nachylenie podłoża nie zmienia tempa biegu.
 		if was_on_floor and run_velocity > 0.0:
 			_gain_slide_speed(global_position.y - previous_y)
+		if _is_sliding() and _floor_slope() <= 0.0:
+			speed = maxf(speed - slide_friction * delta, min_speed)
 
 
 func _process(delta: float) -> void:
 	var weight := 1.0 - exp(-tilt_response * delta)
-	var slope := _floor_slope()
-	var is_sliding := slope > 0.0 and velocity.x > 0.0
-	_visual.scale = _visual.scale.lerp(slide_squash if is_sliding else Vector2.ONE, weight)
-	_visual.rotation = lerp_angle(_visual.rotation, atan(slope), weight)
+	_visual.scale = _visual.scale.lerp(slide_squash if _is_sliding() else Vector2.ONE, weight)
+	_visual.rotation = lerp_angle(_visual.rotation, atan(_floor_slope()), weight)
 	# Kolizja stoi na zboczu rogiem, więc obrazek trzeba opuścić do podłoża.
 	_visual.position.y = _half_width * absf(tan(_visual.rotation))
 
@@ -110,6 +112,13 @@ func die() -> void:
 func _floor_slope() -> float:
 	var normal := get_floor_normal()
 	return -normal.x / normal.y if is_on_floor() else 0.0
+
+
+## Na zjeździe slide włącza się sam, gdzie indziej na ziemi trzeba trzymać przycisk.
+func _is_sliding() -> bool:
+	if not is_on_floor() or velocity.x <= 0.0:
+		return false
+	return _floor_slope() > 0.0 or Input.is_action_pressed("slide")
 
 
 func _gain_slide_speed(descent: float) -> void:
