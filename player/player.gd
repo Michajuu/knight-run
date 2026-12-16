@@ -40,6 +40,12 @@ signal died
 @export var fall_stretch := Vector2(0.7, 1.45)
 ## Jak szybko postać zmienia kształt i pochylenie.
 @export var tilt_response := 25.0
+## Pochylenie do przodu w biegu przy max_speed (stopnie). Przy mniejszej prędkości jest proporcjonalnie mniejsze.
+@export var run_lean := 18.0
+## Skala postaci spłaszczonej na ścianie: węższa i trochę wyższa (tylko wygląd).
+@export var wall_squash := Vector2(0.45, 1.14)
+## Przez ile sekund po uderzeniu w ścianę postać zostaje spłaszczona.
+@export var wall_squash_time := 0.12
 
 @export_group("Skok")
 ## Prędkość wybicia w górę (px/s). Przy 900 skok ma ok. 2,5 kafelka wysokości.
@@ -59,6 +65,7 @@ var _jump_buffer_left := 0.0
 var _jump_rising := false
 ## Gracz jest obniżony: robi slide, kuca w powietrzu albo nie ma miejsca, żeby wstać.
 var _is_low := false
+var _squash_left := 0.0
 
 @onready var _visual: Node2D = $Visual
 @onready var _speed_lines: SpeedLines = $SpeedLines
@@ -107,7 +114,11 @@ func _physics_process(delta: float) -> void:
 
 func _process(delta: float) -> void:
 	var weight := 1.0 - exp(-tilt_response * delta)
-	_visual.scale = _visual.scale.lerp(_target_scale(), weight)
+	_squash_left -= delta
+	if _squash_left <= 0.0:
+		_visual.scale = _visual.scale.lerp(_target_scale(), weight)
+		_visual.position.x = lerpf(_visual.position.x, 0.0, weight)
+	_visual.skew = lerp_angle(_visual.skew, _target_lean(), weight)
 	_visual.rotation = lerp_angle(_visual.rotation, atan(_floor_slope()), weight)
 	# Kolizja stoi na zboczu rogiem, więc obrazek trzeba opuścić do podłoża.
 	_visual.position.y = _half_width * absf(tan(_visual.rotation))
@@ -124,6 +135,7 @@ func respawn(spawn_position: Vector2) -> void:
 	_coyote_left = 0.0
 	_jump_buffer_left = 0.0
 	_jump_rising = false
+	_squash_left = 0.0
 	_set_low(false)
 
 
@@ -137,6 +149,13 @@ func _target_scale() -> Vector2:
 	if is_on_floor():
 		return Vector2.ONE
 	return Vector2.ONE.lerp(fall_stretch, clampf(velocity.y / max_fall_speed, 0.0, 1.0))
+
+
+## Pochylenie w biegu. Skew przesuwa tylko górę postaci, więc stopy zostają na ziemi.
+func _target_lean() -> float:
+	if _is_low or not is_on_floor():
+		return 0.0
+	return deg_to_rad(run_lean) * clampf(velocity.x / max_speed, 0.0, 1.0)
 
 
 ## Nachylenie podłogi: 0 = płasko, 1 = zjazd w prawo pod 45°, -1 = podjazd pod 45°.
@@ -181,6 +200,17 @@ func _hit_wall() -> void:
 		return
 	speed -= wall_speed_loss
 	velocity.x = -wall_bounce_speed
+	_squash_on_wall()
+
+
+## Spłaszcza postać od razu, bez wygładzania, bo odrzut zaraz zabiera ją od ściany.
+func _squash_on_wall() -> void:
+	_squash_left = wall_squash_time
+	var height := slide_height / _stand_height if _is_low else 1.0
+	_visual.scale = Vector2(wall_squash.x, height * wall_squash.y)
+	_visual.skew = 0.0
+	# Prawy bok zostaje przy ścianie.
+	_visual.position.x = _half_width * (1.0 - wall_squash.x)
 
 
 ## Zwraca true, jeśli gracz wybił się w tej klatce.
