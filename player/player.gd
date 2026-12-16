@@ -7,13 +7,13 @@ signal died
 
 ## Prędkość biegu na starcie i po każdym odrodzeniu (px/s).
 @export var base_speed := 600.0
-## Najmniejsza możliwa prędkość biegu (px/s).
+## Najmniejsza dozwolona prędkość biegu (px/s). Spadek poniżej niej to śmierć.
 @export var min_speed := 400.0
 ## Największa możliwa prędkość biegu (px/s).
 @export var max_speed := 1000.0
 ## O ile sama rośnie prędkość biegu w ciągu sekundy (px/s²). Działa tylko na ziemi, poza hamowaniem slide'em.
 @export var speed_growth := 10.0
-## Ile prędkości biegu na sekundę traci gracz w powietrzu (px/s²), ale nie poniżej min_speed.
+## Ile prędkości biegu na sekundę traci gracz w powietrzu (px/s²).
 @export var air_speed_loss := 30.0
 @export var gravity := 2400.0
 @export var max_fall_speed := 1400.0
@@ -30,7 +30,7 @@ signal died
 @export_group("Slide")
 ## Ile prędkości biegu daje każdy piksel slide'u w dół zbocza. Przy 0,4 to ok. 25 px/s na kafelek.
 @export var slide_speed_gain := 0.4
-## Ile prędkości biegu na sekundę zabiera slide poza zjazdem (px/s²), ale nie poniżej min_speed.
+## Ile prędkości biegu na sekundę zabiera slide poza zjazdem (px/s²).
 @export var slide_friction := 150.0
 ## Wysokość gracza podczas slide'u i kucania w powietrzu (px). Wysokość na stojąco to rozmiar CollisionShape2D.
 @export var slide_height := 56.0
@@ -96,11 +96,14 @@ func _physics_process(delta: float) -> void:
 	_set_low(Input.is_action_pressed("slide") or (_is_low and not _can_stand_up()))
 	if velocity.x > 0.0: # W odrzucie od ściany prędkość biegu się nie zmienia.
 		if not is_on_floor():
-			speed = maxf(speed - air_speed_loss * delta, min_speed)
+			speed -= air_speed_loss * delta
 		elif _is_low and _floor_slope() <= 0.0:
-			speed = maxf(speed - slide_friction * delta, min_speed)
+			speed -= slide_friction * delta
 		else:
 			speed = minf(speed + speed_growth * delta, max_speed)
+		if speed < min_speed:
+			die()
+			return
 	velocity.x = move_toward(velocity.x, speed, acceleration * delta)
 	var was_on_floor := is_on_floor()
 	if was_on_floor:
