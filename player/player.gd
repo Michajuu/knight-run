@@ -5,8 +5,8 @@ extends CharacterBody2D
 
 signal died
 
-## Co ile pikseli liczone są punkty trasy dasha.
-const DASH_PATH_STEP := 16.0
+## Co ile pikseli na trasie dasha sprawdzamy, czy gracz dotyka już wroga.
+const DASH_CHECK_STEP := 16.0
 
 ## Prędkość biegu na starcie i po każdym odrodzeniu (px/s).
 @export var base_speed := 600.0
@@ -105,8 +105,8 @@ var _squash_left := 0.0
 var _attack_left := 0.0
 var _attack_cooldown_left := 0.0
 var _is_aiming := false
-## Kolejne położenia stóp na trasie do wybranego wroga. W trakcie dasha: to, co zostało do przelecenia.
-var _dash_path := PackedVector2Array()
+## Gdzie znajdą się stopy gracza, gdy dash dotknie wybranego wroga.
+var _dash_end := Vector2.ZERO
 var _is_dashing := false
 
 @onready var _visual: Node2D = $Visual
@@ -382,10 +382,7 @@ func _update_aim() -> void:
 		_stop_aiming()
 		return
 	Engine.time_scale = aim_time_scale
-	var body_path := PackedVector2Array()
-	for feet in _dash_path:
-		body_path.append(feet + _collision.position)
-	_dash_aim.show_aim(body_path, target.center())
+	_dash_aim.show_aim(_collision.global_position, _dash_end + _collision.position, target.center())
 
 
 func _stop_aiming() -> void:
@@ -394,7 +391,8 @@ func _stop_aiming() -> void:
 	_dash_aim.hide()
 
 
-## Najbliższy żywy wróg przed graczem, do którego da się dolecieć. Zapisuje trasę w _dash_path.
+## Najbliższy żywy wróg przed graczem, do którego da się dolecieć w prostej linii.
+## Zapisuje koniec trasy w _dash_end.
 func _find_dash_target() -> Enemy:
 	var from := _collision.global_position
 	var enemies: Array[Enemy] = []
@@ -405,50 +403,48 @@ func _find_dash_target() -> Enemy:
 	enemies.sort_custom(func(a: Enemy, b: Enemy) -> bool:
 		return a.center().distance_squared_to(from) < b.center().distance_squared_to(from))
 	for enemy in enemies:
-		_dash_path = _dash_path_to(enemy)
-		if not _dash_path.is_empty():
+		if _aim_at(enemy):
 			return enemy
 	return null
 
 
-## Trasa stóp gracza do miejsca, w którym dotyka wroga. Pusta, jeśli teren zasłania wroga albo blokuje lot.
-func _dash_path_to(enemy: Enemy) -> PackedVector2Array:
-	var center := enemy.center()
-	var ray := PhysicsRayQueryParameters2D.create(_collision.global_position, center, collision_mask, [get_rid()])
-	if not get_world_2d().direct_space_state.intersect_ray(ray).is_empty():
-		return PackedVector2Array()
-
+## Sprawdza, czy ciało gracza doleci do wroga w prostej linii, nie zahaczając o teren.
+func _aim_at(enemy: Enemy) -> bool:
 	var body := _body_rect()
-	var feet := global_position
-	var path := PackedVector2Array([feet])
-	for i in ceili(dash_range * 1.5 / DASH_PATH_STEP):
-		var next := _slide_along_terrain(feet, (center - _collision.position - feet).limit_length(DASH_PATH_STEP))
-		if next.distance_to(feet) < 1.0:
-			break
-		feet = next
-		path.append(feet)
-		if enemy in _enemies_in(Rect2(body.position + feet - global_position, body.size)):
-			return path
-	return PackedVector2Array()
+	var way := _dash_feet_at(enemy) - global_position
+	var steps := ceili(way.length() / DASH_CHECK_STEP)
+	for i in range(1, steps + 1):
+		var motion := way * i / steps
+		if enemy in _enemies_in(Rect2(body.position + motion, body.size)):
+			_dash_end = global_position + motion
+			return _is_way_clear(motion)
+	return false
 
 
-## Gdzie znajdą się stopy po przesunięciu o motion, jeśli ciało ześlizguje się po terenie.
-## Róg ściany omija górą albo dołem, zależnie od tego, czy zahacza o niego nogami, czy głową.
-func _slide_along_terrain(feet: Vector2, motion: Vector2) -> Vector2:
-	var query := PhysicsTestMotionParameters2D.new()
-	var result := PhysicsTestMotionResult2D.new()
-	for i in 3:
-		query.from = Transform2D(0.0, feet)
-		query.motion = motion
-		if not PhysicsServer2D.body_test_motion(get_rid(), query, result):
-			return feet + motion
-		feet += result.get_travel()
-		var normal := result.get_collision_normal()
-		motion = result.get_remainder().slide(normal)
-		if absf(normal.x) > 0.9:
-			var hits_legs := result.get_collision_point().y > feet.y + _collision.position.y
-			motion = Vector2(0.0, result.get_remainder().length() * (-1.0 if hits_legs else 1.0))
+## Gdzie celują stopy: środkiem ciała w środek wroga, ale nie niżej niż podłoże pod wrogiem.
+func _dash_feet_at(enemy: Enemy) -> Vector2:
+	var center := enemy.center()
+	var feet := center - _collision.position
+	for side: float in [-_half_width, 0.0, _half_width]: # Na zboczu gracz stoi rogiem, a nie środkiem.
+		var top := center + Vector2(side, 0.0)
+		var query := PhysicsRayQueryParameters2D.create(top, Vector2(top.x, feet.y), collision_mask, [get_rid()])
+		var hit := get_world_2d().direct_space_state.intersect_ray(query)
+		if not hit.is_empty():
+			feet.y = minf(feet.y, hit.position.y)
 	return feet
+
+
+## Czy ciało przesunie się o motion bez dotknięcia terenu.
+func _is_way_clear(motion: Vector2) -> bool:
+	var body := RectangleShape2D.new()
+	body.size = _shape.size - Vector2(2.0, 2.0) # Bez brzegów, żeby nie przeszkadzała podłoga pod stopami.
+	var query := PhysicsShapeQueryParameters2D.new()
+	query.shape = body
+	query.transform = Transform2D(0.0, _collision.global_position)
+	query.motion = motion
+	query.collision_mask = collision_mask
+	query.exclude = [get_rid()]
+	return get_world_2d().direct_space_state.cast_motion(query)[0] >= 1.0
 
 
 func _start_dash() -> void:
@@ -460,20 +456,13 @@ func _start_dash() -> void:
 	_sword.show_swing(0.66) # Ostrze prosto przed siebie.
 
 
-## Leci dokładnie po pokazanej trasie. Na jej końcu dotyka wroga i go zabija.
+## Leci prosto do pokazanego miejsca. Dotyka tam wroga i go zabija.
 func _dash(delta: float) -> void:
 	var from := global_position
-	var left := dash_speed * delta
-	while left > 0.0 and not _dash_path.is_empty():
-		var next := _dash_path[0]
-		var distance := global_position.distance_to(next)
-		global_position = global_position.move_toward(next, left)
-		left -= distance
-		if left >= 0.0:
-			_dash_path.remove_at(0)
+	global_position = from.move_toward(_dash_end, dash_speed * delta)
 	velocity = (global_position - from) / delta
 	_kill(_enemies_in(_body_rect()))
-	if _dash_path.is_empty():
+	if global_position.is_equal_approx(_dash_end):
 		_end_dash()
 
 
