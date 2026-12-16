@@ -3,6 +3,8 @@ extends Node2D
 ## Gwiazdki wylatujące spod stóp gracza, nagroda za skok w ostatniej chwili.
 ## Węzeł ma włączone top_level, dlatego rysuje we współrzędnych świata.
 
+const SHAPE_RADIUS := 100.0
+
 @export var count := 9
 @export var min_radius := 7.0
 @export var max_radius := 14.0
@@ -17,6 +19,7 @@ extends Node2D
 
 ## Każda gwiazdka: pozycja, prędkość, promień, kąt, obrót na sekundę i pozostały czas życia.
 var _stars: Array[Dictionary] = []
+var _shape := _make_shape()
 
 
 func _process(delta: float) -> void:
@@ -50,8 +53,13 @@ func burst(feet: Vector2, run_velocity: float) -> void:
 func _draw() -> void:
 	for star in _stars:
 		var life: float = star.left / lifetime
-		var points := PackedVector2Array()
-		for i in 10:
-			var radius: float = star.radius * (1.0 if i % 2 == 0 else 0.45) * sqrt(life)
-			points.append(star.position + Vector2.from_angle(star.angle + TAU * i / 10.0) * radius)
-		draw_colored_polygon(points, Color(color, minf(life * 2.0, 1.0)))
+		draw_set_transform(star.position, star.angle, Vector2.ONE * star.radius * sqrt(life) / SHAPE_RADIUS)
+		draw_colored_polygon(_shape, Color(color, minf(life * 2.0, 1.0)))
+
+
+## Kształt ma stały rozmiar, a gwiazdki go skalują, bo bardzo małych wielokątów Godot nie umie narysować.
+static func _make_shape() -> PackedVector2Array:
+	var points := PackedVector2Array()
+	for i in 10:
+		points.append(Vector2.from_angle(TAU * i / 10.0) * SHAPE_RADIUS * (1.0 if i % 2 == 0 else 0.45))
+	return points
