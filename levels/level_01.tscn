@@ -5,6 +5,7 @@
 [ext_resource type="PackedScene" path="res://level/spawn_point.tscn" id="3_jy02f"]
 [ext_resource type="PackedScene" path="res://level/finish.tscn" id="4_5dxk1"]
 [ext_resource type="PackedScene" path="res://enemies/slime.tscn" id="5_slime"]
+[ext_resource type="PackedScene" path="res://enemies/wisp.tscn" id="7_wisp"]
 [ext_resource type="PackedScene" path="res://player/player.tscn" id="6_qdeet"]
 
 [node name="Level01" type="Node2D" unique_id=494071068]
@@ -38,3 +39,6 @@ position = Vector2(5536, 896)
 [node name="Slime5" type="Area2D" parent="." instance=ExtResource("5_slime")]
 position = Vector2(2848, 800)
 rotation = 0.7853982
+
+[node name="Wisp" type="Area2D" parent="." instance=ExtResource("7_wisp")]
+position = Vector2(4224, 768)

@@ -151,7 +151,7 @@ func _physics_process(delta: float) -> void:
 			_gain_slide_speed(global_position.y - previous_y)
 
 	_update_attack(delta)
-	# W odrzucie gracz przelatuje przez wrogów, inaczej ten sam slime uderzałby go co klatkę.
+	# W odrzucie gracz przelatuje przez wrogów, inaczej ten sam wróg uderzałby go co klatkę.
 	if velocity.x > 0.0:
 		var touched := _enemies_in(_body_rect())
 		if _is_sliding():
@@ -302,7 +302,7 @@ func _update_attack(delta: float) -> void:
 
 ## Zabija wrogów i daje za każdego prędkość. Gwiazdki są tylko za zabicie mieczem
 ## w ostatniej chwili przed zderzeniem albo slide'em na zboczu.
-func _kill(enemies: Array[Slime]) -> void:
+func _kill(enemies: Array[Enemy]) -> void:
 	if enemies.is_empty():
 		return
 	var about_to_hit := _enemies_in(_rect_ahead(maxf(velocity.x, 0.0) * close_call_time))
@@ -314,7 +314,7 @@ func _kill(enemies: Array[Slime]) -> void:
 			_star_burst.burst(enemy.global_position, velocity.x, true)
 
 
-func _is_on_slope(enemy: Slime) -> bool:
+func _is_on_slope(enemy: Enemy) -> bool:
 	var feet := enemy.global_position
 	var margin := Vector2(0.0, 16.0)
 	var query := PhysicsRayQueryParameters2D.create(feet - margin, feet + margin, collision_mask, [get_rid()])
@@ -323,7 +323,7 @@ func _is_on_slope(enemy: Slime) -> bool:
 
 
 ## Żywi wrogowie, którzy dotykają prostokąta area (we współrzędnych świata).
-func _enemies_in(area: Rect2) -> Array[Slime]:
+func _enemies_in(area: Rect2) -> Array[Enemy]:
 	var rectangle := RectangleShape2D.new()
 	rectangle.size = area.size
 	var query := PhysicsShapeQueryParameters2D.new()
@@ -332,11 +332,11 @@ func _enemies_in(area: Rect2) -> Array[Slime]:
 	query.collision_mask = enemy_mask
 	query.collide_with_areas = true
 	query.collide_with_bodies = false
-	var enemies: Array[Slime] = []
+	var enemies: Array[Enemy] = []
 	for hit in get_world_2d().direct_space_state.intersect_shape(query):
-		var slime := hit.collider as Slime
-		if slime and not slime.is_dead:
-			enemies.append(slime)
+		var enemy := hit.collider as Enemy
+		if enemy and not enemy.is_dead:
+			enemies.append(enemy)
 	return enemies
 
 

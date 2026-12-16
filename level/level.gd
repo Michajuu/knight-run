@@ -35,5 +35,5 @@ func _physics_process(_delta: float) -> void:
 
 
 func respawn_player() -> void:
-	get_tree().call_group(Slime.GROUP, "revive")
+	get_tree().call_group(Enemy.GROUP, "revive")
 	_player.respawn(_spawn_point.global_position)
