@@ -7,9 +7,11 @@ extends Area2D
 
 ## Grupa, którą poziom ożywia przy każdym odrodzeniu gracza.
 const GROUP := "enemies"
+## Ile pikseli pod sobą wróg szuka gruntu.
+const GROUND_GAP := 4.0
 
-## Czy wróg jest w powietrzu. Tylko w takich można celować dashem.
-@export var is_flying := false
+## Warstwy, na których wróg może stać.
+@export_flags_2d_physics var ground_mask := 1
 
 @export_group("Śmierć")
 ## O ile szybciej od gracza zabity wróg leci w prawo (px/s).
@@ -28,8 +30,9 @@ var _offset := Vector2.ZERO
 var _motion := Vector2.ZERO
 
 @onready var _visual: Node2D = $Visual
+@onready var _collision: CollisionShape2D = $CollisionShape2D
 ## Środek wroga, wokół którego obraca się zabity.
-@onready var _center: Vector2 = $CollisionShape2D.position
+@onready var _center: Vector2 = _collision.position
 @onready var _layer := collision_layer
 
 
@@ -53,6 +56,18 @@ func _animate() -> void:
 ## Środek wroga we współrzędnych świata.
 func center() -> Vector2:
 	return to_global(_center)
+
+
+## Czy wróg nie dotyka teraz spodem gruntu: lata, skacze albo spada. Tylko w takiego można zdashować.
+func is_in_air() -> bool:
+	var body := _collision.shape.get_rect()
+	var strip := RectangleShape2D.new()
+	strip.size = Vector2(body.size.x * 0.8, GROUND_GAP) # Węższy od wroga, żeby ściana obok nie była gruntem.
+	var query := PhysicsShapeQueryParameters2D.new()
+	query.shape = strip
+	query.transform = _collision.global_transform.translated_local(Vector2(body.get_center().x, body.end.y + GROUND_GAP / 2.0))
+	query.collision_mask = ground_mask
+	return get_world_2d().direct_space_state.intersect_shape(query, 1).is_empty()
 
 
 ## run_velocity to prędkość gracza: wróg musi być od niego szybszy, żeby na ekranie odskoczył w prawo.

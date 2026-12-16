@@ -44,7 +44,7 @@ const DASH_CHECK_STEP := 16.0
 @export_flags_2d_physics var enemy_mask := 4
 
 @export_group("Dash")
-## Jak daleko przed graczem dash znajduje latającego wroga (px).
+## Jak daleko przed graczem dash znajduje wroga w powietrzu (px).
 @export var dash_range := 700.0
 ## Prędkość lotu podczas dasha (px/s).
 @export var dash_speed := 2400.0
@@ -107,6 +107,7 @@ var _attack_cooldown_left := 0.0
 var _is_aiming := false
 ## Gdzie znajdą się stopy gracza, gdy dash dotknie wybranego wroga.
 var _dash_end := Vector2.ZERO
+var _dash_target: Enemy
 var _is_dashing := false
 
 @onready var _visual: Node2D = $Visual
@@ -398,6 +399,7 @@ func _update_aim() -> void:
 		_stop_aiming()
 		return
 	Engine.time_scale = aim_time_scale
+	_dash_target = target
 	_dash_aim.show_aim(_collision.global_position, _dash_end + _collision.position, target.center())
 
 
@@ -407,14 +409,13 @@ func _stop_aiming() -> void:
 	_dash_aim.hide()
 
 
-## Najbliższy żywy latający wróg przed graczem, do którego da się dolecieć w prostej linii.
-## Zapisuje koniec trasy w _dash_end.
+## Najbliższy żywy wróg w powietrzu przed graczem, do którego da się dolecieć w prostej linii.
 func _find_dash_target() -> Enemy:
 	var from := _collision.global_position
 	var enemies: Array[Enemy] = []
 	for enemy: Enemy in get_tree().get_nodes_in_group(Enemy.GROUP):
 		var center := enemy.center()
-		if enemy.is_flying and not enemy.is_dead and center.x > from.x and center.distance_to(from) <= dash_range:
+		if not enemy.is_dead and center.x > from.x and center.distance_to(from) <= dash_range and enemy.is_in_air():
 			enemies.append(enemy)
 	enemies.sort_custom(func(a: Enemy, b: Enemy) -> bool:
 		return a.center().distance_squared_to(from) < b.center().distance_squared_to(from))
@@ -425,6 +426,7 @@ func _find_dash_target() -> Enemy:
 
 
 ## Sprawdza, czy ciało gracza doleci do wroga w prostej linii, nie zahaczając o teren.
+## Jeśli tak, zapisuje koniec trasy w _dash_end.
 func _aim_at(enemy: Enemy) -> bool:
 	var body := _body_rect()
 	var way := _dash_feet_at(enemy) - global_position
@@ -432,8 +434,10 @@ func _aim_at(enemy: Enemy) -> bool:
 	for i in range(1, steps + 1):
 		var motion := way * i / steps
 		if enemy in _enemies_in(Rect2(body.position + motion, body.size)):
+			if not _is_way_clear(motion):
+				return false
 			_dash_end = global_position + motion
-			return _is_way_clear(motion)
+			return true
 	return false
 
 
@@ -472,13 +476,15 @@ func _start_dash() -> void:
 	_sword.show_swing(0.66) # Ostrze prosto przed siebie.
 
 
-## Leci prosto do pokazanego miejsca. Dotyka tam wroga i go zabija.
+## Leci prosto do wroga i zabija go przy dotknięciu. Cel może się ruszać, np. spadać,
+## więc kurs poprawia co klatkę, a gdy teren zasłoni wroga, leci do ostatniego dobrego miejsca.
 func _dash(delta: float) -> void:
+	_aim_at(_dash_target)
 	var from := global_position
 	global_position = from.move_toward(_dash_end, dash_speed * delta)
 	velocity = (global_position - from) / delta
 	_kill(_enemies_in(_body_rect()))
-	if global_position.is_equal_approx(_dash_end):
+	if _dash_target.is_dead or global_position.is_equal_approx(_dash_end):
 		_end_dash()
 
 
