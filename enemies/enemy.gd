@@ -8,6 +8,9 @@ extends Area2D
 ## Grupa, którą poziom ożywia przy każdym odrodzeniu gracza.
 const GROUP := "enemies"
 
+## Czy wróg jest w powietrzu. Tylko w takich można celować dashem.
+@export var is_flying := false
+
 @export_group("Śmierć")
 ## O ile szybciej od gracza zabity wróg leci w prawo (px/s).
 @export var knock_speed := 350.0

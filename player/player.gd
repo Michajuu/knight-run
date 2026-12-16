@@ -44,7 +44,7 @@ const DASH_CHECK_STEP := 16.0
 @export_flags_2d_physics var enemy_mask := 4
 
 @export_group("Dash")
-## Jak daleko przed graczem dash znajduje wroga (px).
+## Jak daleko przed graczem dash znajduje latającego wroga (px).
 @export var dash_range := 700.0
 ## Prędkość lotu podczas dasha (px/s).
 @export var dash_speed := 2400.0
@@ -407,14 +407,14 @@ func _stop_aiming() -> void:
 	_dash_aim.hide()
 
 
-## Najbliższy żywy wróg przed graczem, do którego da się dolecieć w prostej linii.
+## Najbliższy żywy latający wróg przed graczem, do którego da się dolecieć w prostej linii.
 ## Zapisuje koniec trasy w _dash_end.
 func _find_dash_target() -> Enemy:
 	var from := _collision.global_position
 	var enemies: Array[Enemy] = []
 	for enemy: Enemy in get_tree().get_nodes_in_group(Enemy.GROUP):
 		var center := enemy.center()
-		if not enemy.is_dead and center.x > from.x and center.distance_to(from) <= dash_range:
+		if enemy.is_flying and not enemy.is_dead and center.x > from.x and center.distance_to(from) <= dash_range:
 			enemies.append(enemy)
 	enemies.sort_custom(func(a: Enemy, b: Enemy) -> bool:
 		return a.center().distance_squared_to(from) < b.center().distance_squared_to(from))
