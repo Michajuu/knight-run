@@ -55,7 +55,9 @@ signal died
 ## Ile prędkości w górę zostaje po wcześniejszym puszczeniu przycisku (niższy skok).
 @export_range(0.0, 1.0) var jump_cut := 0.45
 ## Przez ile sekund po zejściu z krawędzi nadal można skoczyć.
-@export var coyote_time := 0.08
+@export var coyote_time := 0.12
+## Ile prędkości biegu daje skok już po zejściu z krawędzi, czyli w czasie coyote_time (px/s).
+@export var coyote_speed_gain := 40.0
 ## Ile sekund przed lądowaniem można wcisnąć skok, żeby zadziałał przy lądowaniu.
 @export var jump_buffer_time := 0.1
 
@@ -71,6 +73,7 @@ var _squash_left := 0.0
 
 @onready var _visual: Node2D = $Visual
 @onready var _speed_lines: SpeedLines = $SpeedLines
+@onready var _star_burst: StarBurst = $StarBurst
 @onready var _collision: CollisionShape2D = $CollisionShape2D
 @onready var _shape: RectangleShape2D = _collision.shape
 @onready var _half_width := _shape.size.x / 2.0
@@ -215,6 +218,11 @@ func _squash_on_wall() -> void:
 	_visual.position.x = _half_width * (1.0 - wall_squash.x)
 
 
+func _reward_coyote_jump() -> void:
+	speed = minf(speed + coyote_speed_gain, max_speed)
+	_star_burst.burst(global_position, velocity.x)
+
+
 ## Zwraca true, jeśli gracz wybił się w tej klatce.
 func _update_jump(delta: float) -> bool:
 	if Input.is_action_just_pressed("jump"):
@@ -224,6 +232,8 @@ func _update_jump(delta: float) -> bool:
 
 	var jumped := _jump_buffer_left > 0.0 and _coyote_left > 0.0
 	if jumped:
+		if not is_on_floor():
+			_reward_coyote_jump()
 		velocity.y = -jump_velocity
 		_jump_buffer_left = 0.0
 		_coyote_left = 0.0

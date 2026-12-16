@@ -2,6 +2,7 @@
 
 [ext_resource type="Script" path="res://player/player.gd" id="1"]
 [ext_resource type="Script" path="res://player/speed_lines.gd" id="2"]
+[ext_resource type="Script" path="res://player/star_burst.gd" id="3"]
 
 [sub_resource type="RectangleShape2D" id="shape"]
 size = Vector2(48, 96)
@@ -16,6 +17,11 @@ script = ExtResource("1")
 z_index = -1
 top_level = true
 script = ExtResource("2")
+
+[node name="StarBurst" type="Node2D" parent="."]
+z_index = -1
+top_level = true
+script = ExtResource("3")
 
 [node name="Visual" type="Node2D" parent="."]
 
