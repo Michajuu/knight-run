@@ -1,6 +1,6 @@
 class_name Player
 extends CharacterBody2D
-## Rycerz: cały czas biegnie w prawo, skacze, atakuje mieczem i dashuje we wrogów. Od ścian się odbija, a wrogowie go spowalniają.
+## Rycerz: cały czas biegnie w prawo, skacze, atakuje mieczem, dashuje we wrogów i spada na nich ground poundem. Od ścian się odbija, a wrogowie go spowalniają.
 ## Robiąc slide na zjazdach, nabiera prędkości. Punkt (0, 0) sceny to stopy postaci.
 
 signal died
@@ -55,6 +55,14 @@ const DASH_CHECK_STEP := 16.0
 ## Tempo czasu podczas celowania (1 = normalne).
 @export_range(0.05, 1.0) var aim_time_scale := 0.2
 
+@export_group("Ground pound")
+## Prędkość spadania podczas ground pounda (px/s).
+@export var slam_speed := 2200.0
+## Jak daleko w każdą stronę od gracza zabija fala uderzenia (px). Przy 80 to 3 slime'y stojące kafelek przy kafelku.
+@export var slam_radius := 80.0
+## Jak wysoko nad ziemią zabija fala uderzenia (px).
+@export var slam_height := 64.0
+
 @export_group("Slide")
 ## Ile prędkości biegu daje każdy piksel slide'u w dół zbocza. Przy 0,4 to ok. 25 px/s na kafelek.
 @export var slide_speed_gain := 0.4
@@ -78,6 +86,8 @@ const DASH_CHECK_STEP := 16.0
 @export var wall_squash := Vector2(0.45, 1.14)
 ## Przez ile sekund po uderzeniu w ścianę postać zostaje spłaszczona.
 @export var wall_squash_time := 0.12
+## Skala postaci spłaszczonej na ziemi po ground poundzie: szersza i niższa (tylko wygląd).
+@export var slam_squash := Vector2(1.5, 0.6)
 
 @export_group("Skok")
 ## Prędkość wybicia w górę (px/s). Przy 900 skok ma ok. 2,5 kafelka wysokości.
@@ -113,12 +123,14 @@ var _is_aiming := false
 var _dash_end := Vector2.ZERO
 var _dash_target: Enemy
 var _is_dashing := false
+var _is_slamming := false
 
 @onready var _visual: Node2D = $Visual
 @onready var _speed_lines: SpeedLines = $SpeedLines
 @onready var _star_burst: StarBurst = $StarBurst
 @onready var _sword: Sword = $Sword
 @onready var _dash_aim: DashAim = $DashAim
+@onready var _shock_wave: ShockWave = $ShockWave
 ## Miejsce ręki na obrazku postaci.
 @onready var _hand := _sword.position
 @onready var _collision: CollisionShape2D = $CollisionShape2D
@@ -142,8 +154,10 @@ func _physics_process(delta: float) -> void:
 	if _is_dashing:
 		_dash(delta)
 		return
+	if Input.is_action_just_pressed("slam") and not is_on_floor() and velocity.x > 0.0:
+		_start_slam()
 	_set_low(Input.is_action_pressed("slide") or (_is_low and not _can_stand_up()))
-	if velocity.x > 0.0: # W odrzucie od ściany prędkość biegu się nie zmienia.
+	if velocity.x > 0.0 or _is_slamming: # W odrzucie od ściany prędkość biegu się nie zmienia.
 		if not is_on_floor():
 			speed -= air_speed_loss * delta
 		elif _is_low and _floor_slope() <= 0.0:
@@ -154,6 +168,9 @@ func _physics_process(delta: float) -> void:
 		if speed < min_speed:
 			die()
 			return
+	if _is_slamming:
+		_slam(delta)
+		return
 	velocity.x = move_toward(velocity.x, speed, acceleration * delta)
 	var was_on_floor := is_on_floor()
 	if was_on_floor:
@@ -224,6 +241,7 @@ func respawn(spawn_position: Vector2) -> void:
 	_sword.hide()
 	_stop_aiming()
 	_is_dashing = false
+	_is_slamming = false
 	_set_low(false)
 
 
@@ -352,14 +370,15 @@ func _update_attack(delta: float) -> void:
 
 
 ## Zabija wrogów i daje za każdego prędkość. Gwiazdki są tylko za zabicie mieczem
-## w ostatniej chwili przed zderzeniem albo slide'em na zboczu. Dash ich nie daje.
+## w ostatniej chwili przed zderzeniem albo slide'em na zboczu. Dash i ground pound ich nie dają.
 func _kill(enemies: Array[Enemy]) -> void:
 	if enemies.is_empty():
 		return
+	var run_velocity := speed if _is_slamming else velocity.x # Ground pound na chwilę zatrzymuje bieg.
 	var about_to_hit := _enemies_in(_rect_ahead(maxf(velocity.x, 0.0) * close_call_time))
 	for enemy in enemies:
-		var stylish := not _is_dashing and (_is_on_slope(enemy) if _is_sliding() else enemy in about_to_hit)
-		enemy.die(velocity.x)
+		var stylish := not _is_dashing and not _is_slamming and (_is_on_slope(enemy) if _is_sliding() else enemy in about_to_hit)
+		enemy.die(run_velocity)
 		speed = minf(speed + kill_speed_gain, max_speed)
 		if stylish:
 			_star_burst.burst(enemy.global_position, velocity.x, true)
@@ -373,13 +392,13 @@ func _is_on_slope(enemy: Enemy) -> bool:
 	return not hit.is_empty() and absf(hit.normal.x) > 0.1
 
 
-## Żywi wrogowie, którzy dotykają prostokąta area (we współrzędnych świata).
-func _enemies_in(area: Rect2) -> Array[Enemy]:
+## Żywi wrogowie, którzy dotykają prostokąta area (we współrzędnych świata), obróconego o angle wokół jego środka.
+func _enemies_in(area: Rect2, angle := 0.0) -> Array[Enemy]:
 	var rectangle := RectangleShape2D.new()
 	rectangle.size = area.size
 	var query := PhysicsShapeQueryParameters2D.new()
 	query.shape = rectangle
-	query.transform = Transform2D(0.0, area.get_center())
+	query.transform = Transform2D(angle, area.get_center())
 	query.collision_mask = enemy_mask
 	query.collide_with_areas = true
 	query.collide_with_bodies = false
@@ -501,6 +520,48 @@ func _end_dash() -> void:
 	move_and_slide()
 	velocity = Vector2(speed, 0.0)
 	_coyote_left = 0.0
+
+
+func _start_slam() -> void:
+	_stop_aiming()
+	_is_slamming = true
+	_attack_left = 0.0
+	_sword.hide()
+	_coyote_left = 0.0
+	_jump_rising = false
+
+
+## Spada pionowo, zabijając wrogów po drodze. Po lądowaniu od razu biegnie dalej ze swoją prędkością.
+func _slam(delta: float) -> void:
+	_attack_cooldown_left -= delta
+	_update_jump(delta) # Zapamiętuje skok wciśnięty tuż przed lądowaniem.
+	velocity = Vector2(0.0, slam_speed)
+	move_and_slide()
+	_kill(_enemies_in(_body_rect()))
+	if is_on_floor():
+		_land_slam()
+
+
+## Fala uderzenia zabija wrogów po obu stronach gracza, a na zboczu idzie wzdłuż niego.
+func _land_slam() -> void:
+	var angle := atan(_floor_slope())
+	# Na zboczu gracz stoi rogiem, więc ziemia pod jego środkiem jest niżej.
+	var ground := global_position + Vector2(0.0, _half_width * absf(_floor_slope()))
+	var size := Vector2(slam_radius * 2.0, slam_height)
+	var center := ground + Vector2(0.0, -slam_height / 2.0).rotated(angle)
+	_kill(_enemies_in(Rect2(center - size / 2.0, size), angle))
+	_shock_wave.burst(ground, slam_radius, angle)
+	_is_slamming = false
+	velocity = Vector2(speed, 0.0)
+	_squash_on_ground()
+
+
+func _squash_on_ground() -> void:
+	_squash_left = wall_squash_time
+	var height := slide_height / _stand_height if _is_low else 1.0
+	_visual.scale = Vector2(slam_squash.x, height * slam_squash.y)
+	_visual.skew = 0.0
+	_visual.position.x = 0.0
 
 
 ## Skok w ostatniej chwili, z końca zjazdu albo już za krawędzią, daje prędkość i gwiazdki.

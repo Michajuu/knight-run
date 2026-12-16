@@ -5,6 +5,7 @@
 [ext_resource type="Script" path="res://player/star_burst.gd" id="3"]
 [ext_resource type="Script" path="res://player/sword.gd" id="4"]
 [ext_resource type="Script" path="res://player/dash_aim.gd" id="5"]
+[ext_resource type="Script" path="res://player/shock_wave.gd" id="6"]
 
 [sub_resource type="RectangleShape2D" id="shape"]
 size = Vector2(48, 96)
@@ -43,6 +44,11 @@ script = ExtResource("4")
 z_index = 2
 top_level = true
 script = ExtResource("5")
+
+[node name="ShockWave" type="Node2D" parent="."]
+z_index = 1
+top_level = true
+script = ExtResource("6")
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="."]
 position = Vector2(0, -48)
