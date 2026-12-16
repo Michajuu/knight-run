@@ -294,7 +294,7 @@ func _update_attack(delta: float) -> void:
 ## Zabija wrogów i daje za każdego nagrodę.
 func _kill(enemies: Array[Slime]) -> void:
 	for enemy in enemies:
-		enemy.die()
+		enemy.die(velocity.x)
 		speed = minf(speed + kill_speed_gain, max_speed)
 		_star_burst.burst(enemy.global_position, velocity.x, true)
 
