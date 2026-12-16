@@ -46,6 +46,11 @@ func _animate() -> void:
 	pass
 
 
+## Środek wroga we współrzędnych świata.
+func center() -> Vector2:
+	return to_global(_center)
+
+
 ## run_velocity to prędkość gracza: wróg musi być od niego szybszy, żeby na ekranie odskoczył w prawo.
 func die(run_velocity: float) -> void:
 	if is_dead:

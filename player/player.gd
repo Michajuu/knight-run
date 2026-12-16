@@ -1,9 +1,12 @@
 class_name Player
 extends CharacterBody2D
-## Rycerz: cały czas biegnie w prawo, skacze i atakuje mieczem, a od ścian i wrogów się odbija.
+## Rycerz: cały czas biegnie w prawo, skacze, atakuje mieczem i dashuje we wrogów, a od ścian i wrogów się odbija.
 ## Robiąc slide na zjazdach, nabiera prędkości. Punkt (0, 0) sceny to stopy postaci.
 
 signal died
+
+## Co ile pikseli liczone są punkty trasy dasha.
+const DASH_PATH_STEP := 16.0
 
 ## Prędkość biegu na starcie i po każdym odrodzeniu (px/s).
 @export var base_speed := 600.0
@@ -39,6 +42,14 @@ signal died
 ## Ile sekund przed zderzeniem zabicie mieczem liczy się jako „w ostatniej chwili” i daje gwiazdki.
 @export var close_call_time := 0.06
 @export_flags_2d_physics var enemy_mask := 4
+
+@export_group("Dash")
+## Jak daleko przed graczem dash znajduje wroga (px).
+@export var dash_range := 700.0
+## Prędkość lotu podczas dasha (px/s).
+@export var dash_speed := 2400.0
+## Tempo czasu podczas celowania (1 = normalne).
+@export_range(0.05, 1.0) var aim_time_scale := 0.2
 
 @export_group("Slide")
 ## Ile prędkości biegu daje każdy piksel slide'u w dół zbocza. Przy 0,4 to ok. 25 px/s na kafelek.
@@ -93,11 +104,16 @@ var _is_low := false
 var _squash_left := 0.0
 var _attack_left := 0.0
 var _attack_cooldown_left := 0.0
+var _is_aiming := false
+## Kolejne położenia stóp na trasie do wybranego wroga. W trakcie dasha: to, co zostało do przelecenia.
+var _dash_path := PackedVector2Array()
+var _is_dashing := false
 
 @onready var _visual: Node2D = $Visual
 @onready var _speed_lines: SpeedLines = $SpeedLines
 @onready var _star_burst: StarBurst = $StarBurst
 @onready var _sword: Sword = $Sword
+@onready var _dash_aim: DashAim = $DashAim
 ## Miejsce ręki na obrazku postaci.
 @onready var _hand := _sword.position
 @onready var _collision: CollisionShape2D = $CollisionShape2D
@@ -111,7 +127,16 @@ func _ready() -> void:
 	_sword.length = _half_width + attack_reach - _hand.x
 
 
+func _exit_tree() -> void:
+	_stop_aiming() # Tempo czasu jest wspólne dla całej gry, więc nie może zostać zwolnione.
+
+
 func _physics_process(delta: float) -> void:
+	if _is_aiming and Input.is_action_just_pressed("attack"):
+		_start_dash()
+	if _is_dashing:
+		_dash(delta)
+		return
 	_set_low(Input.is_action_pressed("slide") or (_is_low and not _can_stand_up()))
 	if velocity.x > 0.0: # W odrzucie od ściany prędkość biegu się nie zmienia.
 		if not is_on_floor():
@@ -158,6 +183,7 @@ func _physics_process(delta: float) -> void:
 			_kill(touched)
 		elif not touched.is_empty():
 			_bounce_back()
+	_update_aim()
 
 
 func _process(delta: float) -> void:
@@ -174,8 +200,9 @@ func _process(delta: float) -> void:
 	_sword.position = _visual.transform * _hand
 	_sword.rotation = _visual.rotation
 
-	# Wybicie w górę nie robi pasków, tylko bieg i spadanie.
-	_speed_lines.emit_behind(_body_rect(), Vector2(velocity.x, maxf(velocity.y, 0.0)), delta)
+	# Wybicie w górę nie robi pasków, tylko bieg, spadanie i dash.
+	var motion := velocity if _is_dashing else Vector2(velocity.x, maxf(velocity.y, 0.0))
+	_speed_lines.emit_behind(_body_rect(), motion, delta)
 
 
 func respawn(spawn_position: Vector2) -> void:
@@ -189,6 +216,8 @@ func respawn(spawn_position: Vector2) -> void:
 	_attack_left = 0.0
 	_attack_cooldown_left = 0.0
 	_sword.hide()
+	_stop_aiming()
+	_is_dashing = false
 	_set_low(false)
 
 
@@ -301,13 +330,13 @@ func _update_attack(delta: float) -> void:
 
 
 ## Zabija wrogów i daje za każdego prędkość. Gwiazdki są tylko za zabicie mieczem
-## w ostatniej chwili przed zderzeniem albo slide'em na zboczu.
+## w ostatniej chwili przed zderzeniem albo slide'em na zboczu. Dash ich nie daje.
 func _kill(enemies: Array[Enemy]) -> void:
 	if enemies.is_empty():
 		return
 	var about_to_hit := _enemies_in(_rect_ahead(maxf(velocity.x, 0.0) * close_call_time))
 	for enemy in enemies:
-		var stylish := _is_on_slope(enemy) if _is_sliding() else enemy in about_to_hit
+		var stylish := not _is_dashing and (_is_on_slope(enemy) if _is_sliding() else enemy in about_to_hit)
 		enemy.die(velocity.x)
 		speed = minf(speed + kill_speed_gain, max_speed)
 		if stylish:
@@ -338,6 +367,124 @@ func _enemies_in(area: Rect2) -> Array[Enemy]:
 		if enemy and not enemy.is_dead:
 			enemies.append(enemy)
 	return enemies
+
+
+## Przycisk dasha włącza i wyłącza celowanie. Celowanie kończy się też samo, gdy nie ma w kogo
+## celować albo gracz się odbije.
+func _update_aim() -> void:
+	if Input.is_action_just_pressed("dash"):
+		_is_aiming = not _is_aiming
+	if not _is_aiming:
+		_stop_aiming()
+		return
+	var target := _find_dash_target() if velocity.x > 0.0 else null
+	if not target:
+		_stop_aiming()
+		return
+	Engine.time_scale = aim_time_scale
+	var body_path := PackedVector2Array()
+	for feet in _dash_path:
+		body_path.append(feet + _collision.position)
+	_dash_aim.show_aim(body_path, target.center())
+
+
+func _stop_aiming() -> void:
+	_is_aiming = false
+	Engine.time_scale = 1.0
+	_dash_aim.hide()
+
+
+## Najbliższy żywy wróg przed graczem, do którego da się dolecieć. Zapisuje trasę w _dash_path.
+func _find_dash_target() -> Enemy:
+	var from := _collision.global_position
+	var enemies: Array[Enemy] = []
+	for enemy: Enemy in get_tree().get_nodes_in_group(Enemy.GROUP):
+		var center := enemy.center()
+		if not enemy.is_dead and center.x > from.x and center.distance_to(from) <= dash_range:
+			enemies.append(enemy)
+	enemies.sort_custom(func(a: Enemy, b: Enemy) -> bool:
+		return a.center().distance_squared_to(from) < b.center().distance_squared_to(from))
+	for enemy in enemies:
+		_dash_path = _dash_path_to(enemy)
+		if not _dash_path.is_empty():
+			return enemy
+	return null
+
+
+## Trasa stóp gracza do miejsca, w którym dotyka wroga. Pusta, jeśli teren zasłania wroga albo blokuje lot.
+func _dash_path_to(enemy: Enemy) -> PackedVector2Array:
+	var center := enemy.center()
+	var ray := PhysicsRayQueryParameters2D.create(_collision.global_position, center, collision_mask, [get_rid()])
+	if not get_world_2d().direct_space_state.intersect_ray(ray).is_empty():
+		return PackedVector2Array()
+
+	var body := _body_rect()
+	var feet := global_position
+	var path := PackedVector2Array([feet])
+	for i in ceili(dash_range * 1.5 / DASH_PATH_STEP):
+		var next := _slide_along_terrain(feet, (center - _collision.position - feet).limit_length(DASH_PATH_STEP))
+		if next.distance_to(feet) < 1.0:
+			break
+		feet = next
+		path.append(feet)
+		if enemy in _enemies_in(Rect2(body.position + feet - global_position, body.size)):
+			return path
+	return PackedVector2Array()
+
+
+## Gdzie znajdą się stopy po przesunięciu o motion, jeśli ciało ześlizguje się po terenie.
+## Róg ściany omija górą albo dołem, zależnie od tego, czy zahacza o niego nogami, czy głową.
+func _slide_along_terrain(feet: Vector2, motion: Vector2) -> Vector2:
+	var query := PhysicsTestMotionParameters2D.new()
+	var result := PhysicsTestMotionResult2D.new()
+	for i in 3:
+		query.from = Transform2D(0.0, feet)
+		query.motion = motion
+		if not PhysicsServer2D.body_test_motion(get_rid(), query, result):
+			return feet + motion
+		feet += result.get_travel()
+		var normal := result.get_collision_normal()
+		motion = result.get_remainder().slide(normal)
+		if absf(normal.x) > 0.9:
+			var hits_legs := result.get_collision_point().y > feet.y + _collision.position.y
+			motion = Vector2(0.0, result.get_remainder().length() * (-1.0 if hits_legs else 1.0))
+	return feet
+
+
+func _start_dash() -> void:
+	_stop_aiming()
+	_is_dashing = true
+	_attack_left = 0.0
+	_jump_buffer_left = 0.0
+	_jump_rising = false
+	_sword.show_swing(0.66) # Ostrze prosto przed siebie.
+
+
+## Leci dokładnie po pokazanej trasie. Na jej końcu dotyka wroga i go zabija.
+func _dash(delta: float) -> void:
+	var from := global_position
+	var left := dash_speed * delta
+	while left > 0.0 and not _dash_path.is_empty():
+		var next := _dash_path[0]
+		var distance := global_position.distance_to(next)
+		global_position = global_position.move_toward(next, left)
+		left -= distance
+		if left >= 0.0:
+			_dash_path.remove_at(0)
+	velocity = (global_position - from) / delta
+	_kill(_enemies_in(_body_rect()))
+	if _dash_path.is_empty():
+		_end_dash()
+
+
+func _end_dash() -> void:
+	_is_dashing = false
+	_sword.hide()
+	# Pusty ruch odświeża is_on_floor(), które pamięta jeszcze miejsce sprzed dasha.
+	velocity = Vector2.ZERO
+	move_and_slide()
+	velocity = Vector2(speed, 0.0)
+	_coyote_left = 0.0
 
 
 ## Skok w ostatniej chwili, z końca zjazdu albo już za krawędzią, daje prędkość i gwiazdki.

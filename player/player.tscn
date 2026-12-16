@@ -4,6 +4,7 @@
 [ext_resource type="Script" path="res://player/speed_lines.gd" id="2"]
 [ext_resource type="Script" path="res://player/star_burst.gd" id="3"]
 [ext_resource type="Script" path="res://player/sword.gd" id="4"]
+[ext_resource type="Script" path="res://player/dash_aim.gd" id="5"]
 
 [sub_resource type="RectangleShape2D" id="shape"]
 size = Vector2(48, 96)
@@ -37,6 +38,11 @@ polygon = PackedVector2Array(4, -82, 24, -82, 24, -69, 4, -69)
 [node name="Sword" type="Node2D" parent="."]
 position = Vector2(10, -46)
 script = ExtResource("4")
+
+[node name="DashAim" type="Node2D" parent="."]
+z_index = 2
+top_level = true
+script = ExtResource("5")
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="."]
 position = Vector2(0, -48)
