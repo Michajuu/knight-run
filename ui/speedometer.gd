@@ -1,21 +1,28 @@
 class_name Speedometer
 extends Control
-## Prędkościomierz: pokazuje prędkość biegu gracza (Player.speed), od minimalnej w górę.
-## Wskazówka na czerwonym polu: następne uderzenie w ścianę zabija.
+## Prędkościomierz: strzałki ">>>>" wypełniające się od lewej wraz z prędkością biegu (Player.speed).
+## Pusto = prędkość minimalna, wszystkie pełne = maksymalna. Kolory idą od zielonego do czerwonego.
+## Czerwona liczba pod spodem: następne uderzenie w ścianę albo wroga zabija.
 
-const START_ANGLE := deg_to_rad(135.0)
-const SWEEP := deg_to_rad(270.0)
-const ARC_WIDTH := 8.0
-
-const BACK_COLOR := Color(0.08, 0.1, 0.16, 0.85)
-const DIAL_COLOR := Color(0.85, 0.85, 0.9)
+const EMPTY_COLOR := Color(0.08, 0.1, 0.16, 0.7)
+const TEXT_COLOR := Color(0.85, 0.85, 0.9)
 const DANGER_COLOR := Color(1.0, 0.3, 0.3)
-const NEEDLE_COLOR := Color(1.0, 0.8, 0.2)
 
-## Co ile px/s rysować kreskę na skali.
-@export var tick_step := 100.0
-## Jak szybko wskazówka dogania prawdziwą prędkość.
-@export var needle_response := 12.0
+## Kolory kolejnych strzałek. Ile kolorów, tyle strzałek.
+@export var colors: Array[Color] = [
+	Color(0.3, 0.85, 0.35),
+	Color(1.0, 0.85, 0.2),
+	Color(1.0, 0.55, 0.15),
+	Color(0.95, 0.2, 0.2),
+]
+## Wymiary strzałki: grubość ramienia (w poziomie), wysunięcie czubka i wysokość (px).
+@export var thickness := 26.0
+@export var tip := 24.0
+@export var height := 48.0
+## Odstęp między strzałkami (px).
+@export var gap := 8.0
+## Jak szybko wypełnienie dogania prawdziwą prędkość.
+@export var response := 12.0
 
 var player: Player
 
@@ -25,33 +32,33 @@ var _shown_speed := 0.0
 func _process(delta: float) -> void:
 	if player == null:
 		return
-	_shown_speed = lerpf(_shown_speed, player.speed, 1.0 - exp(-needle_response * delta))
+	_shown_speed = lerpf(_shown_speed, player.speed, 1.0 - exp(-response * delta))
 	queue_redraw()
 
 
 func _draw() -> void:
 	if player == null:
 		return
-	var center := size / 2.0
-	var radius := minf(size.x, size.y) / 2.0
-	var arc_radius := radius - 12.0
-	var danger_angle := _angle(player.min_speed + player.wall_speed_loss)
+	var filled := inverse_lerp(player.min_speed, player.max_speed, _shown_speed) * colors.size()
+	for i in colors.size():
+		var x := i * (thickness + gap)
+		_draw_chevron(x, thickness, EMPTY_COLOR)
+		_draw_chevron(x, thickness * clampf(filled - i, 0.0, 1.0), colors[i])
 
-	draw_circle(center, radius, BACK_COLOR, true, -1.0, true)
-	draw_arc(center, arc_radius, danger_angle, START_ANGLE + SWEEP, 48, DIAL_COLOR, ARC_WIDTH, true)
-	draw_arc(center, arc_radius, START_ANGLE, danger_angle, 16, DANGER_COLOR, ARC_WIDTH, true)
-
-	for i in int((player.max_speed - player.min_speed) / tick_step) + 1:
-		var tick := Vector2.from_angle(_angle(player.min_speed + i * tick_step))
-		draw_line(center + tick * (arc_radius - 16.0), center + tick * (arc_radius - 6.0), DIAL_COLOR, 2.0, true)
-
-	var needle := Vector2.from_angle(_angle(_shown_speed))
-	draw_line(center, center + needle * (arc_radius - 18.0), NEEDLE_COLOR, 4.0, true)
-	draw_circle(center, 7.0, NEEDLE_COLOR, true, -1.0, true)
-
-	draw_string(get_theme_default_font(), Vector2(0.0, center.y + radius * 0.68), str(roundi(player.speed)),
-			HORIZONTAL_ALIGNMENT_CENTER, size.x, 26, DANGER_COLOR if player.would_wall_kill() else DIAL_COLOR)
+	draw_string(get_theme_default_font(), Vector2(0.0, height + 28.0), str(roundi(player.speed)),
+			HORIZONTAL_ALIGNMENT_LEFT, -1, 26, DANGER_COLOR if player.would_wall_kill() else TEXT_COLOR)
 
 
-func _angle(speed: float) -> float:
-	return START_ANGLE + SWEEP * clampf(inverse_lerp(player.min_speed, player.max_speed, speed), 0.0, 1.0)
+## Rysuje ">" o podanej grubości, z lewą krawędzią w x.
+func _draw_chevron(x: float, width: float, color: Color) -> void:
+	# Wielokąta o zerowej grubości nie da się narysować.
+	if width < 0.5:
+		return
+	draw_colored_polygon(PackedVector2Array([
+		Vector2(x, 0.0),
+		Vector2(x + width, 0.0),
+		Vector2(x + width + tip, height / 2.0),
+		Vector2(x + width, height),
+		Vector2(x, height),
+		Vector2(x + tip, height / 2.0),
+	]), color)
