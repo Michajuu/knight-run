@@ -60,6 +60,10 @@ signal died
 @export var coyote_time := 0.12
 ## Ile prędkości biegu daje skok już po zejściu z krawędzi, czyli w czasie coyote_time (px/s).
 @export var coyote_speed_gain := 40.0
+## Ile prędkości biegu daje skok na samym końcu zjazdu (px/s). Zastępuje coyote_speed_gain, nie sumuje się z nim.
+@export var slope_end_speed_gain := 80.0
+## Ile sekund przed końcem zjazdu skok liczy się już jako skok na samym końcu.
+@export var slope_end_time := 0.12
 ## Ile sekund przed lądowaniem można wcisnąć skok, żeby zadziałał przy lądowaniu.
 @export var jump_buffer_time := 0.1
 
@@ -69,6 +73,8 @@ var speed := 0.0
 var _coyote_left := 0.0
 var _jump_buffer_left := 0.0
 var _jump_rising := false
+## Nachylenie podłogi, na której gracz ostatnio stał (jak w _floor_slope).
+var _last_slope := 0.0
 ## Gracz jest obniżony: robi slide, kuca w powietrzu albo nie ma miejsca, żeby wstać.
 var _is_low := false
 var _squash_left := 0.0
@@ -99,6 +105,7 @@ func _physics_process(delta: float) -> void:
 	var was_on_floor := is_on_floor()
 	if was_on_floor:
 		_coyote_left = coyote_time
+		_last_slope = _floor_slope()
 		velocity.y = velocity.x * _floor_slope()
 	else:
 		_coyote_left -= delta
@@ -223,9 +230,31 @@ func _squash_on_wall() -> void:
 	_visual.position.x = _half_width * (1.0 - wall_squash.x)
 
 
-func _reward_coyote_jump() -> void:
-	speed = minf(speed + coyote_speed_gain, max_speed)
-	_star_burst.burst(global_position, velocity.x)
+## Skok w ostatniej chwili, z końca zjazdu albo już za krawędzią, daje prędkość i gwiazdki.
+func _reward_jump() -> void:
+	var gain := 0.0
+	if _is_at_slope_end():
+		gain = slope_end_speed_gain
+	elif not is_on_floor():
+		gain = coyote_speed_gain
+	if gain > 0.0:
+		speed = minf(speed + gain, max_speed)
+		_star_burst.burst(global_position, velocity.x)
+
+
+## Czy gracz zaraz zbiegnie ze zjazdu albo właśnie wypadł z niego w powietrze.
+func _is_at_slope_end() -> bool:
+	if velocity.x <= 0.0 or _last_slope < 0.1:
+		return false
+	if not is_on_floor():
+		return true
+	# Na zjeździe gracz stoi na lewym rogu. Szukamy zbocza tam, gdzie róg byłby za slope_end_time.
+	var distance := velocity.x * slope_end_time
+	var ahead := global_position + Vector2(distance - _half_width, distance * _last_slope)
+	var margin := Vector2(0.0, 16.0)
+	var query := PhysicsRayQueryParameters2D.create(ahead - margin, ahead + margin, collision_mask, [get_rid()])
+	var hit := get_world_2d().direct_space_state.intersect_ray(query)
+	return hit.is_empty() or hit.normal.x < 0.1
 
 
 ## Zwraca true, jeśli gracz wybił się w tej klatce.
@@ -237,8 +266,7 @@ func _update_jump(delta: float) -> bool:
 
 	var jumped := _jump_buffer_left > 0.0 and _coyote_left > 0.0
 	if jumped:
-		if not is_on_floor():
-			_reward_coyote_jump()
+		_reward_jump()
 		velocity.y = -jump_velocity
 		_jump_buffer_left = 0.0
 		_coyote_left = 0.0
