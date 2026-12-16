@@ -1,6 +1,6 @@
 class_name Level
 extends Node2D
-## Wspólna logika każdego poziomu: start na SpawnPoint, powrót po mecie lub śmierci.
+## Wspólna logika każdego poziomu: start na SpawnPoint, powrót po mecie lub śmierci (wrogowie wtedy ożywają).
 ## Przepaść to po prostu dziura w kafelkach: gracz ginie poniżej najniższego z nich.
 
 const HUD_SCENE := preload("res://ui/hud.tscn")
@@ -35,4 +35,5 @@ func _physics_process(_delta: float) -> void:
 
 
 func respawn_player() -> void:
+	get_tree().call_group(Slime.GROUP, "revive")
 	_player.respawn(_spawn_point.global_position)

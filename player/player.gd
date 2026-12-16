@@ -1,6 +1,6 @@
 class_name Player
 extends CharacterBody2D
-## Rycerz: cały czas biegnie w prawo i skacze, a od ścian się odbija.
+## Rycerz: cały czas biegnie w prawo, skacze i atakuje mieczem, a od ścian i wrogów się odbija.
 ## Robiąc slide na zjazdach, nabiera prędkości. Punkt (0, 0) sceny to stopy postaci.
 
 signal died
@@ -21,11 +21,22 @@ signal died
 @export var acceleration := 1600.0
 
 @export_group("Ściany")
-## Ile prędkości biegu zabiera uderzenie w ścianę (px/s).
+## Ile prędkości biegu zabiera uderzenie w ścianę albo we wroga (px/s).
 ## Zabija, jeśli prędkość spadłaby przez to poniżej min_speed.
 @export var wall_speed_loss := 100.0
-## Prędkość odrzutu w lewo po uderzeniu w ścianę (px/s).
+## Prędkość odrzutu w lewo po uderzeniu w ścianę albo we wroga (px/s).
 @export var wall_bounce_speed := 700.0
+
+@export_group("Atak")
+## Ile prędkości biegu daje zabicie wroga (px/s).
+@export var kill_speed_gain := 100.0
+## Jak daleko przed gracza sięga miecz (px).
+@export var attack_reach := 80.0
+## Przez ile sekund zamach zabija wrogów.
+@export var attack_time := 0.15
+## Ile sekund po rozpoczęciu zamachu można zacząć następny.
+@export var attack_cooldown := 0.4
+@export_flags_2d_physics var enemy_mask := 4
 
 @export_group("Slide")
 ## Ile prędkości biegu daje każdy piksel slide'u w dół zbocza. Przy 0,4 to ok. 25 px/s na kafelek.
@@ -78,10 +89,13 @@ var _last_slope := 0.0
 ## Gracz jest obniżony: robi slide, kuca w powietrzu albo nie ma miejsca, żeby wstać.
 var _is_low := false
 var _squash_left := 0.0
+var _attack_left := 0.0
+var _attack_cooldown_left := 0.0
 
 @onready var _visual: Node2D = $Visual
 @onready var _speed_lines: SpeedLines = $SpeedLines
 @onready var _star_burst: StarBurst = $StarBurst
+@onready var _sword: Sword = $Visual/Sword
 @onready var _collision: CollisionShape2D = $CollisionShape2D
 @onready var _shape: RectangleShape2D = _collision.shape
 @onready var _half_width := _shape.size.x / 2.0
@@ -90,6 +104,7 @@ var _squash_left := 0.0
 
 func _ready() -> void:
 	speed = base_speed
+	_sword.length = _half_width + attack_reach - _sword.position.x
 
 
 func _physics_process(delta: float) -> void:
@@ -124,12 +139,17 @@ func _physics_process(delta: float) -> void:
 		apply_floor_snap()
 
 	if run_velocity > 0.0 and is_on_wall() and get_wall_normal().x < 0.0:
-		_hit_wall()
+		_bounce_back()
 	elif is_on_floor():
 		if not is_on_wall():
 			velocity.x = run_velocity # Nachylenie podłoża nie zmienia tempa biegu.
 		if _is_low and was_on_floor and run_velocity > 0.0:
 			_gain_slide_speed(global_position.y - previous_y)
+
+	_update_attack(delta)
+	# W odrzucie gracz przelatuje przez wrogów, inaczej ten sam slime uderzałby go co klatkę.
+	if velocity.x > 0.0 and not _enemies_in(_body_rect()).is_empty():
+		_bounce_back()
 
 
 func _process(delta: float) -> void:
@@ -143,9 +163,8 @@ func _process(delta: float) -> void:
 	# Kolizja stoi na zboczu rogiem, więc obrazek trzeba opuścić do podłoża.
 	_visual.position.y = _half_width * absf(tan(_visual.rotation))
 
-	var body := Rect2(_collision.global_position - _shape.size / 2.0, _shape.size)
 	# Wybicie w górę nie robi pasków, tylko bieg i spadanie.
-	_speed_lines.emit_behind(body, Vector2(velocity.x, maxf(velocity.y, 0.0)), delta)
+	_speed_lines.emit_behind(_body_rect(), Vector2(velocity.x, maxf(velocity.y, 0.0)), delta)
 
 
 func respawn(spawn_position: Vector2) -> void:
@@ -156,6 +175,9 @@ func respawn(spawn_position: Vector2) -> void:
 	_jump_buffer_left = 0.0
 	_jump_rising = false
 	_squash_left = 0.0
+	_attack_left = 0.0
+	_attack_cooldown_left = 0.0
+	_sword.hide()
 	_set_low(false)
 
 
@@ -214,7 +236,8 @@ func would_wall_kill() -> bool:
 	return speed - wall_speed_loss < min_speed
 
 
-func _hit_wall() -> void:
+## Odrzut po uderzeniu w ścianę albo we wroga.
+func _bounce_back() -> void:
 	if would_wall_kill():
 		die()
 		return
@@ -231,6 +254,46 @@ func _squash_on_wall() -> void:
 	_visual.skew = 0.0
 	# Prawy bok zostaje przy ścianie.
 	_visual.position.x = _half_width * (1.0 - wall_squash.x)
+
+
+func _body_rect() -> Rect2:
+	return Rect2(_collision.global_position - _shape.size / 2.0, _shape.size)
+
+
+func _update_attack(delta: float) -> void:
+	_attack_left -= delta
+	_attack_cooldown_left -= delta
+	if Input.is_action_just_pressed("attack") and _attack_cooldown_left <= 0.0:
+		_attack_left = attack_time
+		_attack_cooldown_left = attack_cooldown
+	if _attack_left <= 0.0:
+		_sword.hide()
+		return
+
+	_sword.show_swing(1.0 - _attack_left / attack_time)
+	# Miecz obejmuje też samego gracza, żeby nie ominął wroga tuż przy nim.
+	for enemy in _enemies_in(_body_rect().grow_side(SIDE_RIGHT, attack_reach)):
+		enemy.die()
+		speed = minf(speed + kill_speed_gain, max_speed)
+		_star_burst.burst(enemy.global_position, velocity.x, true)
+
+
+## Żywi wrogowie, którzy dotykają prostokąta area (we współrzędnych świata).
+func _enemies_in(area: Rect2) -> Array[Slime]:
+	var rectangle := RectangleShape2D.new()
+	rectangle.size = area.size
+	var query := PhysicsShapeQueryParameters2D.new()
+	query.shape = rectangle
+	query.transform = Transform2D(0.0, area.get_center())
+	query.collision_mask = enemy_mask
+	query.collide_with_areas = true
+	query.collide_with_bodies = false
+	var enemies: Array[Slime] = []
+	for hit in get_world_2d().direct_space_state.intersect_shape(query):
+		var slime := hit.collider as Slime
+		if slime and not slime.is_dead:
+			enemies.append(slime)
+	return enemies
 
 
 ## Skok w ostatniej chwili, z końca zjazdu albo już za krawędzią, daje prędkość i gwiazdki.

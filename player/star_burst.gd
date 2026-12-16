@@ -1,6 +1,6 @@
 class_name StarBurst
 extends Node2D
-## Gwiazdki wylatujące spod stóp gracza, nagroda za skok w ostatniej chwili.
+## Gwiazdki przy każdej nagrodzie w prędkości: spod stóp po skoku w ostatniej chwili, z wroga po zabiciu.
 ## Węzeł ma włączone top_level, dlatego rysuje we współrzędnych świata.
 
 const SHAPE_RADIUS := 100.0
@@ -34,13 +34,16 @@ func _process(delta: float) -> void:
 	queue_redraw()
 
 
-## Wyrzuca gwiazdki z punktu feet pod graczem, który biegnie z prędkością run_velocity.
-func burst(feet: Vector2, run_velocity: float) -> void:
+## Wyrzuca gwiazdki z punktu origin, gdy gracz biegnie z prędkością run_velocity.
+## Domyślnie lecą w dół, a z upward w górę (z wroga na ziemi, żeby nie wpadły w podłogę).
+func burst(origin: Vector2, run_velocity: float, upward := false) -> void:
 	for i in count:
 		# Wachlarz w dół: od prawej (0) do lewej (PI).
 		var direction := Vector2.from_angle(PI * (i + randf()) / count)
+		if upward:
+			direction.y = -direction.y
 		_stars.append({
-			position = feet + Vector2(direction.x * 24.0, 0.0),
+			position = origin + Vector2(direction.x * 24.0, 0.0),
 			motion = direction * spread_speed * randf_range(0.5, 1.0) + Vector2(run_velocity * follow, 0.0),
 			radius = randf_range(min_radius, max_radius),
 			angle = randf() * TAU,

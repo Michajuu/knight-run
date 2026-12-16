@@ -4,6 +4,7 @@
 [ext_resource type="TileSet" path="res://level/tileset.tres" id="2_j0sdw"]
 [ext_resource type="PackedScene" path="res://level/spawn_point.tscn" id="3_jy02f"]
 [ext_resource type="PackedScene" path="res://level/finish.tscn" id="4_5dxk1"]
+[ext_resource type="PackedScene" path="res://enemies/slime.tscn" id="5_slime"]
 [ext_resource type="PackedScene" path="res://player/player.tscn" id="6_qdeet"]
 
 [node name="Level01" type="Node2D" unique_id=494071068]
@@ -21,3 +22,15 @@ position = Vector2(5728, 896)
 
 [node name="Player" type="CharacterBody2D" parent="." unique_id=523578742 instance=ExtResource("6_qdeet")]
 position = Vector2(224, 512)
+
+[node name="Slime1" type="Area2D" parent="." instance=ExtResource("5_slime")]
+position = Vector2(1888, 640)
+
+[node name="Slime2" type="Area2D" parent="." instance=ExtResource("5_slime")]
+position = Vector2(3872, 896)
+
+[node name="Slime3" type="Area2D" parent="." instance=ExtResource("5_slime")]
+position = Vector2(4704, 896)
+
+[node name="Slime4" type="Area2D" parent="." instance=ExtResource("5_slime")]
+position = Vector2(5536, 896)
