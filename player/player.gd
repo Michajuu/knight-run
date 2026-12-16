@@ -11,8 +11,10 @@ signal died
 @export var min_speed := 400.0
 ## Największa możliwa prędkość biegu (px/s).
 @export var max_speed := 1000.0
-## O ile sama rośnie prędkość biegu w ciągu sekundy (px/s²). Nie działa przy hamowaniu slide'em.
+## O ile sama rośnie prędkość biegu w ciągu sekundy (px/s²). Działa tylko na ziemi, poza hamowaniem slide'em.
 @export var speed_growth := 10.0
+## Ile prędkości biegu na sekundę traci gracz w powietrzu (px/s²), ale nie poniżej min_speed.
+@export var air_speed_loss := 30.0
 @export var gravity := 2400.0
 @export var max_fall_speed := 1400.0
 ## Jak szybko gracz wraca do swojej prędkości biegu, np. po odbiciu (px/s²).
@@ -86,10 +88,13 @@ func _ready() -> void:
 
 func _physics_process(delta: float) -> void:
 	_set_low(Input.is_action_pressed("slide") or (_is_low and not _can_stand_up()))
-	if _is_low and is_on_floor() and velocity.x > 0.0 and _floor_slope() <= 0.0:
-		speed = maxf(speed - slide_friction * delta, min_speed)
-	elif velocity.x > 0.0:
-		speed = minf(speed + speed_growth * delta, max_speed)
+	if velocity.x > 0.0: # W odrzucie od ściany prędkość biegu się nie zmienia.
+		if not is_on_floor():
+			speed = maxf(speed - air_speed_loss * delta, min_speed)
+		elif _is_low and _floor_slope() <= 0.0:
+			speed = maxf(speed - slide_friction * delta, min_speed)
+		else:
+			speed = minf(speed + speed_growth * delta, max_speed)
 	velocity.x = move_toward(velocity.x, speed, acceleration * delta)
 	var was_on_floor := is_on_floor()
 	if was_on_floor:
