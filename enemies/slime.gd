@@ -72,7 +72,8 @@ func _fly_away(delta: float) -> void:
 	_motion.y += knock_gravity * delta
 	_offset += _motion * delta
 	_visual.rotation += knock_spin * delta
-	_visual.position = _offset + CENTER - CENTER.rotated(_visual.rotation)
+	# Slime na zboczu jest obrócony, a lot liczymy w kierunkach świata.
+	_visual.position = _offset.rotated(-global_rotation) + CENTER - CENTER.rotated(_visual.rotation)
 	var screen_y := _visual.get_global_transform_with_canvas().origin.y
 	if _motion.y > 0.0 and screen_y > get_viewport_rect().size.y + 100.0:
 		_visual.hide()

@@ -34,3 +34,7 @@ position = Vector2(4704, 896)
 
 [node name="Slime4" type="Area2D" parent="." instance=ExtResource("5_slime")]
 position = Vector2(5536, 896)
+
+[node name="Slime5" type="Area2D" parent="." instance=ExtResource("5_slime")]
+position = Vector2(2848, 800)
+rotation = 0.7853982

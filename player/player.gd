@@ -36,6 +36,8 @@ signal died
 @export var attack_time := 0.15
 ## Ile sekund po rozpoczęciu zamachu można zacząć następny.
 @export var attack_cooldown := 0.4
+## Ile sekund przed zderzeniem zabicie mieczem liczy się jako „w ostatniej chwili” i daje gwiazdki.
+@export var close_call_time := 0.06
 @export_flags_2d_physics var enemy_mask := 4
 
 @export_group("Slide")
@@ -274,6 +276,13 @@ func _body_rect() -> Rect2:
 	return Rect2(_collision.global_position - _shape.size / 2.0, _shape.size)
 
 
+## Prostokąt gracza przedłużony w prawo o distance, a na zjeździe także w dół, wzdłuż zbocza.
+func _rect_ahead(distance: float) -> Rect2:
+	var body := _body_rect()
+	var ahead := Vector2(distance, distance * maxf(_floor_slope(), 0.0))
+	return body.merge(Rect2(body.position + ahead, body.size))
+
+
 func _update_attack(delta: float) -> void:
 	_attack_left -= delta
 	_attack_cooldown_left -= delta
@@ -288,15 +297,29 @@ func _update_attack(delta: float) -> void:
 
 	_sword.show_swing(1.0 - _attack_left / attack_time)
 	# Miecz obejmuje też samego gracza, żeby nie ominął wroga tuż przy nim.
-	_kill(_enemies_in(_body_rect().grow_side(SIDE_RIGHT, attack_reach)))
+	_kill(_enemies_in(_rect_ahead(attack_reach)))
 
 
-## Zabija wrogów i daje za każdego nagrodę.
+## Zabija wrogów i daje za każdego prędkość. Gwiazdki są tylko za zabicie mieczem
+## w ostatniej chwili przed zderzeniem albo slide'em na zboczu.
 func _kill(enemies: Array[Slime]) -> void:
+	if enemies.is_empty():
+		return
+	var about_to_hit := _enemies_in(_rect_ahead(maxf(velocity.x, 0.0) * close_call_time))
 	for enemy in enemies:
+		var stylish := _is_on_slope(enemy) if _is_sliding() else enemy in about_to_hit
 		enemy.die(velocity.x)
 		speed = minf(speed + kill_speed_gain, max_speed)
-		_star_burst.burst(enemy.global_position, velocity.x, true)
+		if stylish:
+			_star_burst.burst(enemy.global_position, velocity.x, true)
+
+
+func _is_on_slope(enemy: Slime) -> bool:
+	var feet := enemy.global_position
+	var margin := Vector2(0.0, 16.0)
+	var query := PhysicsRayQueryParameters2D.create(feet - margin, feet + margin, collision_mask, [get_rid()])
+	var hit := get_world_2d().direct_space_state.intersect_ray(query)
+	return not hit.is_empty() and absf(hit.normal.x) > 0.1
 
 
 ## Żywi wrogowie, którzy dotykają prostokąta area (we współrzędnych świata).

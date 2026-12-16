@@ -1,6 +1,6 @@
 class_name StarBurst
 extends Node2D
-## Gwiazdki przy każdej nagrodzie w prędkości: spod stóp po skoku w ostatniej chwili, z wroga po zabiciu.
+## Gwiazdki za popisowe zagrania: spod stóp po skoku w ostatniej chwili, z wroga po efektownym zabiciu.
 ## Węzeł ma włączone top_level, dlatego rysuje we współrzędnych świata.
 
 const SHAPE_RADIUS := 100.0
