@@ -40,8 +40,10 @@ signal died
 @export var fall_stretch := Vector2(0.7, 1.45)
 ## Jak szybko postać zmienia kształt i pochylenie.
 @export var tilt_response := 25.0
-## Pochylenie do przodu w biegu przy max_speed (stopnie). Przy mniejszej prędkości jest proporcjonalnie mniejsze.
+## Pochylenie do przodu w biegu przy max_speed (stopnie).
 @export var run_lean := 18.0
+## Prędkość, od której postać zaczyna się pochylać (px/s). Dalej pochylenie rośnie płynnie aż do max_speed.
+@export var lean_min_speed := 700.0
 ## Skala postaci spłaszczonej na ścianie: węższa i trochę wyższa (tylko wygląd).
 @export var wall_squash := Vector2(0.45, 1.14)
 ## Przez ile sekund po uderzeniu w ścianę postać zostaje spłaszczona.
@@ -155,7 +157,7 @@ func _target_scale() -> Vector2:
 func _target_lean() -> float:
 	if _is_low or not is_on_floor():
 		return 0.0
-	return deg_to_rad(run_lean) * clampf(velocity.x / max_speed, 0.0, 1.0)
+	return deg_to_rad(run_lean) * clampf(inverse_lerp(lean_min_speed, max_speed, velocity.x), 0.0, 1.0)
 
 
 ## Nachylenie podłogi: 0 = płasko, 1 = zjazd w prawo pod 45°, -1 = podjazd pod 45°.
