@@ -1,6 +1,6 @@
 class_name Player
 extends CharacterBody2D
-## Rycerz: cały czas biegnie w prawo, skacze, atakuje mieczem i dashuje we wrogów, a od ścian i wrogów się odbija.
+## Rycerz: cały czas biegnie w prawo, skacze, atakuje mieczem i dashuje we wrogów. Od ścian się odbija, a wrogowie go spowalniają.
 ## Robiąc slide na zjazdach, nabiera prędkości. Punkt (0, 0) sceny to stopy postaci.
 
 signal died
@@ -23,11 +23,11 @@ const DASH_CHECK_STEP := 16.0
 ## Jak szybko gracz wraca do swojej prędkości biegu, np. po odbiciu (px/s²).
 @export var acceleration := 1600.0
 
-@export_group("Ściany")
+@export_group("Zderzenia")
 ## Ile prędkości biegu zabiera uderzenie w ścianę albo we wroga (px/s).
 ## Zabija, jeśli prędkość spadłaby przez to poniżej min_speed.
 @export var wall_speed_loss := 100.0
-## Prędkość odrzutu w lewo po uderzeniu w ścianę albo we wroga (px/s).
+## Prędkość odrzutu w lewo po uderzeniu w ścianę (px/s). Wróg nie odrzuca.
 @export var wall_bounce_speed := 700.0
 
 @export_group("Atak")
@@ -176,13 +176,13 @@ func _physics_process(delta: float) -> void:
 			_gain_slide_speed(global_position.y - previous_y)
 
 	_update_attack(delta)
-	# W odrzucie gracz przelatuje przez wrogów, inaczej ten sam wróg uderzałby go co klatkę.
+	# W odrzucie od ściany gracz przelatuje przez wrogów.
 	if velocity.x > 0.0:
 		var touched := _enemies_in(_body_rect())
 		if _is_sliding():
 			_kill(touched)
-		elif not touched.is_empty():
-			_bounce_back()
+		elif not _ram(touched):
+			return
 	_update_aim()
 
 
@@ -276,17 +276,33 @@ func would_wall_kill() -> bool:
 	return speed - wall_speed_loss < min_speed
 
 
-## Odrzut po uderzeniu w ścianę albo we wroga.
-func _bounce_back() -> void:
+## Zabiera prędkość za uderzenie. Zwraca false, jeśli gracz od tego zginął.
+func _lose_hit_speed() -> bool:
 	if would_wall_kill():
 		die()
-		return
+		return false
 	speed -= wall_speed_loss
-	velocity.x = -wall_bounce_speed
 	_squash_on_wall()
+	return true
 
 
-## Spłaszcza postać od razu, bez wygładzania, bo odrzut zaraz zabiera ją od ściany.
+## Odrzut po uderzeniu w ścianę.
+func _bounce_back() -> void:
+	if _lose_hit_speed():
+		velocity.x = -wall_bounce_speed
+
+
+## Zderzenie z wrogami bez ataku: giną, ale każdy zabiera prędkość. Zwraca false, jeśli gracz od tego zginął.
+func _ram(enemies: Array[Enemy]) -> bool:
+	for enemy in enemies:
+		if not _lose_hit_speed():
+			return false
+		enemy.die(velocity.x)
+		velocity.x = minf(velocity.x, speed) # Spowolnienie czuć od razu.
+	return true
+
+
+## Spłaszcza postać na ścianie albo wrogu. Od razu, bez wygładzania, bo uderzenie trwa krótko.
 func _squash_on_wall() -> void:
 	_squash_left = wall_squash_time
 	var height := slide_height / _stand_height if _is_low else 1.0

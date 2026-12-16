@@ -1,6 +1,7 @@
 class_name Enemy
 extends Area2D
-## Wspólna baza wrogów: ginie od miecza i slide'u, a inne zderzenie działa na gracza jak ściana.
+## Wspólna baza wrogów: ginie od każdego kontaktu z graczem. Miecz, slide i dash dają za to prędkość,
+## a zwykłe zderzenie ją zabiera.
 ## Trafienia i zderzenia sprawdza gracz (patrz player/player.gd).
 ## Scena wroga potrzebuje węzłów Visual (obrazek) i CollisionShape2D. Wygląd żywego wroga: _animate().
 
