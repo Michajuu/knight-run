@@ -5,6 +5,8 @@ extends Node2D
 ## Kąt ostrza na początku i na końcu zamachu (stopnie, 0 = prosto przed siebie, minus = w górę).
 @export var start_angle := -100.0
 @export var end_angle := 50.0
+## Jak głęboko ostrze może wejść w podłogę (px). Nisko, np. w slide'ie, zamach kończy się przez to wcześniej.
+@export var floor_depth := 20.0
 @export var blade_width := 9.0
 @export var blade_color := Color(0.92, 0.95, 1.0)
 @export var hilt_color := Color(1.0, 0.8, 0.2)
@@ -29,7 +31,9 @@ func show_swing(progress: float) -> void:
 
 func _draw() -> void:
 	var from := deg_to_rad(start_angle)
-	var to := lerpf(from, deg_to_rad(end_angle), _progress)
+	# Podłoga jest na wysokości 0 gracza, a miecz na wysokości ręki.
+	var floor_angle := asin(clampf((floor_depth - position.y) / length, 0.0, 1.0))
+	var to := lerpf(from, minf(deg_to_rad(end_angle), floor_angle), _progress)
 	if to - from > 0.05:
 		var trail := PackedVector2Array()
 		for i in 13:

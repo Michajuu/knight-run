@@ -95,7 +95,9 @@ var _attack_cooldown_left := 0.0
 @onready var _visual: Node2D = $Visual
 @onready var _speed_lines: SpeedLines = $SpeedLines
 @onready var _star_burst: StarBurst = $StarBurst
-@onready var _sword: Sword = $Visual/Sword
+@onready var _sword: Sword = $Sword
+## Miejsce ręki na obrazku postaci.
+@onready var _hand := _sword.position
 @onready var _collision: CollisionShape2D = $CollisionShape2D
 @onready var _shape: RectangleShape2D = _collision.shape
 @onready var _half_width := _shape.size.x / 2.0
@@ -104,7 +106,7 @@ var _attack_cooldown_left := 0.0
 
 func _ready() -> void:
 	speed = base_speed
-	_sword.length = _half_width + attack_reach - _sword.position.x
+	_sword.length = _half_width + attack_reach - _hand.x
 
 
 func _physics_process(delta: float) -> void:
@@ -162,6 +164,9 @@ func _process(delta: float) -> void:
 	_visual.rotation = lerp_angle(_visual.rotation, atan(_floor_slope()), weight)
 	# Kolizja stoi na zboczu rogiem, więc obrazek trzeba opuścić do podłoża.
 	_visual.position.y = _half_width * absf(tan(_visual.rotation))
+	# Miecz idzie za ręką, ale nie jest częścią obrazka, żeby się z nim nie spłaszczał.
+	_sword.position = _visual.transform * _hand
+	_sword.rotation = _visual.rotation
 
 	# Wybicie w górę nie robi pasków, tylko bieg i spadanie.
 	_speed_lines.emit_behind(_body_rect(), Vector2(velocity.x, maxf(velocity.y, 0.0)), delta)
