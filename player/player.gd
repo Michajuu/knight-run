@@ -14,8 +14,12 @@ const DASH_CHECK_STEP := 16.0
 @export var min_speed := 400.0
 ## Największa możliwa prędkość biegu (px/s).
 @export var max_speed := 1000.0
-## O ile sama rośnie prędkość biegu w ciągu sekundy (px/s²). Działa tylko na ziemi, poza hamowaniem slide'em.
+## Prędkość, do której gracz sam się rozpędza na ziemi (px/s). Powyżej niej sam zwalnia.
+@export var cruise_speed := 800.0
+## O ile sama rośnie prędkość biegu poniżej cruise_speed w ciągu sekundy (px/s²). Działa tylko na ziemi, poza hamowaniem slide'em.
 @export var speed_growth := 10.0
+## O ile sama spada prędkość biegu powyżej cruise_speed w ciągu sekundy (px/s²). Działa tam, gdzie speed_growth.
+@export var overspeed_loss := 30.0
 ## Ile prędkości biegu na sekundę traci gracz w powietrzu (px/s²).
 @export var air_speed_loss := 30.0
 @export var gravity := 2400.0
@@ -145,7 +149,8 @@ func _physics_process(delta: float) -> void:
 		elif _is_low and _floor_slope() <= 0.0:
 			speed -= slide_friction * delta
 		else:
-			speed = minf(speed + speed_growth * delta, max_speed)
+			var change := overspeed_loss if speed > cruise_speed else speed_growth
+			speed = move_toward(speed, cruise_speed, change * delta)
 		if speed < min_speed:
 			die()
 			return
