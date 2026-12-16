@@ -28,7 +28,7 @@ signal died
 @export var wall_bounce_speed := 700.0
 
 @export_group("Atak")
-## Ile prędkości biegu daje zabicie wroga (px/s).
+## Ile prędkości biegu daje zabicie wroga mieczem albo slide'em (px/s).
 @export var kill_speed_gain := 100.0
 ## Jak daleko przed gracza sięga miecz (px).
 @export var attack_reach := 80.0
@@ -150,8 +150,12 @@ func _physics_process(delta: float) -> void:
 
 	_update_attack(delta)
 	# W odrzucie gracz przelatuje przez wrogów, inaczej ten sam slime uderzałby go co klatkę.
-	if velocity.x > 0.0 and not _enemies_in(_body_rect()).is_empty():
-		_bounce_back()
+	if velocity.x > 0.0:
+		var touched := _enemies_in(_body_rect())
+		if _is_sliding():
+			_kill(touched)
+		elif not touched.is_empty():
+			_bounce_back()
 
 
 func _process(delta: float) -> void:
@@ -261,6 +265,11 @@ func _squash_on_wall() -> void:
 	_visual.position.x = _half_width * (1.0 - wall_squash.x)
 
 
+## Slide to obniżona postać na ziemi. W powietrzu to tylko kucanie.
+func _is_sliding() -> bool:
+	return _is_low and is_on_floor()
+
+
 func _body_rect() -> Rect2:
 	return Rect2(_collision.global_position - _shape.size / 2.0, _shape.size)
 
@@ -268,7 +277,9 @@ func _body_rect() -> Rect2:
 func _update_attack(delta: float) -> void:
 	_attack_left -= delta
 	_attack_cooldown_left -= delta
-	if Input.is_action_just_pressed("attack") and _attack_cooldown_left <= 0.0:
+	if _is_sliding():
+		_attack_left = 0.0 # Slide blokuje miecz i przerywa zaczęty zamach.
+	elif Input.is_action_just_pressed("attack") and _attack_cooldown_left <= 0.0:
 		_attack_left = attack_time
 		_attack_cooldown_left = attack_cooldown
 	if _attack_left <= 0.0:
@@ -277,7 +288,12 @@ func _update_attack(delta: float) -> void:
 
 	_sword.show_swing(1.0 - _attack_left / attack_time)
 	# Miecz obejmuje też samego gracza, żeby nie ominął wroga tuż przy nim.
-	for enemy in _enemies_in(_body_rect().grow_side(SIDE_RIGHT, attack_reach)):
+	_kill(_enemies_in(_body_rect().grow_side(SIDE_RIGHT, attack_reach)))
+
+
+## Zabija wrogów i daje za każdego nagrodę.
+func _kill(enemies: Array[Slime]) -> void:
+	for enemy in enemies:
 		enemy.die()
 		speed = minf(speed + kill_speed_gain, max_speed)
 		_star_burst.burst(enemy.global_position, velocity.x, true)

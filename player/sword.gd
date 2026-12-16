@@ -5,7 +5,7 @@ extends Node2D
 ## Kąt ostrza na początku i na końcu zamachu (stopnie, 0 = prosto przed siebie, minus = w górę).
 @export var start_angle := -100.0
 @export var end_angle := 50.0
-## Jak głęboko ostrze może wejść w podłogę (px). Nisko, np. w slide'ie, zamach kończy się przez to wcześniej.
+## Jak głęboko ostrze może wejść w podłogę (px). Nisko, np. przy kucaniu w locie, zamach kończy się przez to wcześniej.
 @export var floor_depth := 20.0
 @export var blade_width := 9.0
 @export var blade_color := Color(0.92, 0.95, 1.0)

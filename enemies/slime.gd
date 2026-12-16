@@ -1,6 +1,6 @@
 class_name Slime
 extends Area2D
-## Slime: stoi w miejscu i czeka na miecz. Zderzenie z nim działa na gracza jak ściana.
+## Slime: stoi w miejscu, ginie od miecza i slide'u. Inne zderzenie z nim działa na gracza jak ściana.
 ## Trafienia i zderzenia sprawdza gracz (patrz player/player.gd). Punkt (0, 0) sceny to spód slime'a.
 
 ## Grupa, którą poziom ożywia przy każdym odrodzeniu gracza.
