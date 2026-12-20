@@ -349,6 +349,24 @@ func die() -> void:
 	died.emit()
 
 
+## Punkty na podłożu pod leżącą postacią, co step pikseli w poziomie, z zapasem margin po obu stronach.
+## Na zboczu zapasu nie ma, żeby ziemia nie sięgała przycisków na ekranie śmierci.
+func fallen_ground_points(step: float, margin: float) -> PackedVector2Array:
+	var slope := _floor_slope()
+	var feet := global_position + Vector2(0.0, _half_width * absf(slope))
+	if absf(slope) > 0.1:
+		margin = 0.0
+	var reach := _stand_height * cos(atan(slope)) # Na zboczu leżąca postać zajmuje w poziomie mniej miejsca.
+	var from := _half_width - _topple_slip - margin
+	var to := _half_width - _topple_slip + reach + margin
+	var points := PackedVector2Array()
+	var x := from
+	while x <= to:
+		points.append(feet + Vector2(x, x * slope))
+		x += step
+	return points
+
+
 ## Martwy gracz spada na ziemię. W przepaści przestaje, gdy i tak widać już tylko czerń.
 func _fall_dead(delta: float) -> void:
 	if _death_time >= topple_time + blackout_time:
