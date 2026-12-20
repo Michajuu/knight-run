@@ -34,8 +34,9 @@ func _ready() -> void:
 	_finish.reached.connect(_on_finish_reached)
 	_player.died.connect(_on_player_died)
 
-	# Poziom uruchomiony prosto z edytora też ma swoje umiejętności, nawet jeśli gracz jeszcze do niego nie doszedł.
-	_player.unlocked_level = maxi(Progress.reachable_level(), _number())
+	_player.unlocked_level = Progress.ability_level(_number())
+	if Progress.new_game_plus:
+		RenderingServer.set_default_clear_color(Progress.PLUS_BACKGROUND)
 
 	_hud = HUD_SCENE.instantiate()
 	add_child(_hud)
@@ -62,6 +63,7 @@ func _ready() -> void:
 
 func _exit_tree() -> void:
 	get_tree().paused = false # Pauza jest wspólna dla całej gry, więc nie może zostać po poziomie.
+	RenderingServer.set_default_clear_color(ProjectSettings.get_setting("rendering/environment/defaults/default_clear_color"))
 
 
 func _physics_process(_delta: float) -> void:
@@ -107,18 +109,18 @@ func _on_finish_reached() -> void:
 	var level_name := scene_file_path.get_file().get_basename()
 	var time := roundi(_time * 100.0)
 	var ability := _chest_ability() # Przed zapisem, bo potem to już nie jest pierwsze przejście.
-	var is_record := Records.submit(level_name, time)
-	_player.unlocked_level = maxi(_player.unlocked_level, Progress.reachable_level())
+	var is_record := Records.submit(level_name, time, Progress.new_game_plus)
 	if not ability.is_empty():
 		_finish.chest.hide()
 		_chest_screen.open(_finish.chest.get_global_transform_with_canvas(), ability)
 		await _chest_screen.closed
-	_finish_screen.show_result(time, kills, enemies.size(), Records.best_time(level_name), is_record)
+	_finish_screen.show_result(time, kills, enemies.size(), Records.best_time(level_name, Progress.new_game_plus), is_record)
 
 
 ## Umiejętność, którą da ukończenie tego poziomu. Pusta, jeśli poziom już był ukończony albo nic nie odblokowuje.
+## W New Game+ gracz ma już wszystko, więc skrzyń nie ma.
 func _chest_ability() -> Array:
-	if Progress.best_time(_number()) >= 0:
+	if Progress.new_game_plus or Progress.best_time(_number()) >= 0:
 		return []
 	return ControlsPanel.ability_from_level(_number() + 1)
 

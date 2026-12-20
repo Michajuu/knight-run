@@ -1,7 +1,7 @@
 class_name LevelMap
 extends Control
 ## Mapa poziomów jak w Super Mario Bros. 3: rycerz chodzi po prostej ścieżce między polami i wchodzi na nich do poziomów.
-## Za nieukończony poziom nie da się przejść. Ukończony = ma zapisany rekord (patrz level/progress.gd).
+## Za nieukończony poziom nie da się przejść, chyba że w New Game+. Ukończony = ma zapisany rekord (patrz level/progress.gd).
 
 ## Rycerz stanął na polu albo z niego zszedł (wtedy is_standing = false).
 signal knight_moved
@@ -36,8 +36,8 @@ var reachable := 1
 var _target := 1
 var _knight := Vector2.ZERO
 var _time := 0.0
-## Ile poziomów z rzędu jest ukończonych.
-var _completed := 0
+## Numery ukończonych poziomów, do których można dojść.
+var _completed: Array[int] = []
 
 
 func _ready() -> void:
@@ -46,9 +46,10 @@ func _ready() -> void:
 
 ## Wczytuje postęp i stawia rycerza na jego polu.
 func reload() -> void:
-	_completed = Progress.completed_levels()
 	reachable = Progress.reachable_level()
-	place = last_place if last_place > 0 else maxi(_completed, 1)
+	_completed.assign(range(1, reachable + 1).filter(func(number: int) -> bool: return Progress.best_time(number) >= 0))
+	place = last_place if last_place > 0 else maxi(Progress.completed_levels(), 1)
+	place = mini(place, reachable) # Po wyjściu z New Game+ dalsze pola mogą być znowu zamknięte.
 	_target = place
 	_knight = center(place)
 	is_standing = true
@@ -136,7 +137,7 @@ func _draw() -> void:
 func _place_color(number: int) -> Color:
 	if number > reachable:
 		return LOCKED_COLOR
-	return DONE_COLOR if number <= _completed else OPEN_COLOR
+	return DONE_COLOR if number in _completed else OPEN_COLOR
 
 
 func _draw_path(from: Vector2, to: Vector2, color: Color) -> void:
@@ -151,7 +152,7 @@ func _draw_place(number: int) -> void:
 	draw_rect(Rect2(middle, Vector2.ZERO).grow(28.0), FRAME_COLOR)
 	draw_rect(Rect2(middle, Vector2.ZERO).grow(24.0), color)
 	_draw_text(str(number), middle + Vector2(0.0, 12.0), 34, FRAME_COLOR if color == OPEN_COLOR else Color.WHITE)
-	if number <= _completed:
+	if number in _completed:
 		var pole := middle + Vector2(28.0, -20.0)
 		draw_line(pole, pole + Vector2(0.0, -34.0), TEXT_COLOR, 4.0)
 		draw_colored_polygon(PackedVector2Array([pole + Vector2(2.0, -34.0), pole + Vector2(26.0, -25.0), pole + Vector2(2.0, -16.0)]), Color(0.9, 0.25, 0.25))

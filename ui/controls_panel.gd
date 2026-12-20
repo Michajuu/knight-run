@@ -1,7 +1,7 @@
 class_name ControlsPanel
 extends Control
 ## Okno „Sterowanie” w menu głównym. Umiejętność pojawia się na liście, gdy gracz dojdzie do jej poziomu,
-## i dopiero wtedy działa w grze (patrz level/progress.gd).
+## i działa od tego poziomu wzwyż, a w New Game+ wszędzie (patrz level/progress.gd).
 
 signal closed
 

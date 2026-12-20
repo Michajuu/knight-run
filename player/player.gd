@@ -135,7 +135,7 @@ const DASH_CHECK_STEP := 16.0
 
 ## Prędkość biegu, do której gracz dąży (px/s). Chwilowa, np. w odrzucie, to velocity.x.
 var speed := 0.0
-## Najwyższy poziom, do którego gracz doszedł. Od niego zależy, które umiejętności działają (patrz level/progress.gd).
+## Numer poziomu, od którego zależy, które umiejętności działają; w New Game+ najwyższy (patrz level/progress.gd).
 ## Ustawia go poziom; bez poziomu działa wszystko.
 var unlocked_level := Progress.LEVEL_COUNT
 

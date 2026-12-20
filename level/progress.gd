@@ -1,6 +1,7 @@
 class_name Progress
 ## Postęp gracza: ukończony poziom = ma zapisany rekord (patrz level/records.gd).
-## Dojście do poziomu odblokowuje jego umiejętność. Skok, miecz i slide działają od początku.
+## Umiejętność działa od swojego poziomu wzwyż. Skok, miecz i slide działają wszędzie.
+## W New Game+ wszystkie umiejętności działają na każdym poziomie, mapa jest otwarta, a rekordy są osobne.
 
 const LEVEL_COUNT := 5
 const LEVEL_NAME := "level_%02d"
@@ -8,11 +9,16 @@ const LEVEL_NAME := "level_%02d"
 const DASH_LEVEL := 2
 const SLAM_LEVEL := 3
 const PARRY_LEVEL := 4
+## Tło menu i poziomów w New Game+.
+const PLUS_BACKGROUND := Color(0.27, 0.15, 0.4)
+
+## Włącza się w menu głównym. Po uruchomieniu gry zawsze jest zwykły tryb.
+static var new_game_plus := false
 
 
-## Rekord poziomu o podanym numerze albo -1.
+## Rekord poziomu o podanym numerze w obecnym trybie albo -1.
 static func best_time(number: int) -> int:
-	return Records.best_time(LEVEL_NAME % number)
+	return Records.best_time(LEVEL_NAME % number, new_game_plus)
 
 
 ## Ile poziomów z rzędu, licząc od pierwszego, jest ukończonych.
@@ -25,4 +31,17 @@ static func completed_levels() -> int:
 
 ## Najwyższy poziom, do którego gracz może wejść.
 static func reachable_level() -> int:
-	return mini(completed_levels() + 1, LEVEL_COUNT)
+	return LEVEL_COUNT if new_game_plus else mini(completed_levels() + 1, LEVEL_COUNT)
+
+
+## Poziom, według którego działają umiejętności na poziomie o podanym numerze.
+static func ability_level(number: int) -> int:
+	return LEVEL_COUNT if new_game_plus else number
+
+
+## New Game+ otwiera się po ukończeniu (w zwykłym trybie) wszystkich poziomów, które już istnieją.
+static func is_new_game_plus_unlocked() -> bool:
+	for number in range(1, LEVEL_COUNT + 1):
+		if LevelMap.level_exists(number) and Records.best_time(LEVEL_NAME % number) < 0:
+			return false
+	return true
