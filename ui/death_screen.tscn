@@ -63,9 +63,9 @@ anchor_left = 0.5
 anchor_top = 1.0
 anchor_right = 0.5
 anchor_bottom = 1.0
-offset_left = -140.0
+offset_left = -290.0
 offset_top = -156.0
-offset_right = 140.0
+offset_right = 290.0
 offset_bottom = -36.0
 grow_horizontal = 2
 grow_vertical = 0
@@ -84,9 +84,25 @@ shortcut = SubResource("shortcut")
 shortcut_in_tooltip = false
 text = "Restart"
 
-[node name="Quit" type="Button" parent="Buttons"]
+[node name="Row" type="HBoxContainer" parent="Buttons"]
+theme_override_constants/separation = 16
+
+[node name="Map" type="Button" parent="Buttons/Row"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(280, 52)
+custom_minimum_size = Vector2(0, 52)
+size_flags_horizontal = 3
+focus_mode = 0
+theme_override_font_sizes/font_size = 26
+theme_override_colors/font_color = Color(1, 1, 1, 1)
+theme_override_styles/normal = SubResource("button")
+theme_override_styles/hover = SubResource("button_hover")
+theme_override_styles/pressed = SubResource("button_pressed")
+text = "Mapa poziomów (Esc)"
+
+[node name="Quit" type="Button" parent="Buttons/Row"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 52)
+size_flags_horizontal = 3
 focus_mode = 0
 theme_override_font_sizes/font_size = 26
 theme_override_colors/font_color = Color(1, 1, 1, 1)

@@ -1,23 +1,26 @@
 class_name FinishScreen
 extends CanvasLayer
-## Ekran po dotarciu do mety: czas, zabici wrogowie, rekord (PR) i przycisk powtórki.
+## Ekran po dotarciu do mety: czas, zabici wrogowie, rekord (PR), powtórka i powrót na mapę.
 ## Poziom dodaje go sam i pauzuje grę, gdy ekran jest widoczny (patrz level/level.gd).
 
 signal retry_pressed
+signal map_pressed
 
 @onready var _time: Label = %Time
 @onready var _kills: Label = %Kills
 @onready var _best: Label = %Best
 @onready var _new_record: Label = %NewRecord
 @onready var _retry: Button = %Retry
-## Przez chwilę przycisk nie działa, żeby atak myszą tuż przed metą go nie kliknął.
+@onready var _map: Button = %Map
+## Przez chwilę przyciski nie działają, żeby atak myszą tuż przed metą ich nie kliknął.
 @onready var _unlock_timer: Timer = $UnlockTimer
 
 
 func _ready() -> void:
 	hide()
 	_retry.pressed.connect(retry_pressed.emit)
-	_unlock_timer.timeout.connect(_retry.set_disabled.bind(false))
+	_map.pressed.connect(map_pressed.emit)
+	_unlock_timer.timeout.connect(_set_locked.bind(false))
 
 
 ## Czasy są w setnych sekundy.
@@ -26,9 +29,14 @@ func show_result(time: int, kills: int, enemies: int, best: int, is_record: bool
 	_kills.text = "%d / %d" % [kills, enemies]
 	_best.text = format_time(best)
 	_new_record.modulate.a = 1.0 if is_record else 0.0 # Ukryty napis nadal zajmuje miejsce.
-	_retry.disabled = true
+	_set_locked(true)
 	_unlock_timer.start()
 	show()
+
+
+func _set_locked(locked: bool) -> void:
+	_retry.disabled = locked
+	_map.disabled = locked
 
 
 ## 7512 -> "1:15.12"

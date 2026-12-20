@@ -43,6 +43,12 @@ physical_keycode = 4194309
 [sub_resource type="Shortcut" id="shortcut"]
 events = [SubResource("key_r"), SubResource("key_enter")]
 
+[sub_resource type="InputEventKey" id="key_escape"]
+physical_keycode = 4194305
+
+[sub_resource type="Shortcut" id="map_shortcut"]
+events = [SubResource("key_escape")]
+
 [node name="FinishScreen" type="CanvasLayer"]
 process_mode = 3
 layer = 2
@@ -124,6 +130,20 @@ disabled = true
 shortcut = SubResource("shortcut")
 shortcut_in_tooltip = false
 text = "Powtórz (R)"
+
+[node name="Map" type="Button" parent="Center/Panel/Rows"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 56)
+focus_mode = 0
+theme_override_font_sizes/font_size = 26
+theme_override_colors/font_color = Color(1, 1, 1, 1)
+theme_override_styles/normal = SubResource("button")
+theme_override_styles/hover = SubResource("button_hover")
+theme_override_styles/pressed = SubResource("button_pressed")
+disabled = true
+shortcut = SubResource("map_shortcut")
+shortcut_in_tooltip = false
+text = "Mapa poziomów (Esc)"
 
 [node name="UnlockTimer" type="Timer" parent="."]
 wait_time = 0.4

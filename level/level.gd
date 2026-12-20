@@ -4,6 +4,7 @@ extends Node2D
 ## Meta pauzuje grę i pokazuje wynik, a powtórka zaczyna poziom od nowa.
 ## Przepaść to po prostu dziura w kafelkach: gracz ginie poniżej najniższego z nich.
 
+const MENU_PATH := "res://ui/main_menu.tscn"
 const HUD_SCENE := preload("res://ui/hud.tscn")
 const FINISH_SCREEN_SCENE := preload("res://ui/finish_screen.tscn")
 const DEATH_SCREEN_SCENE := preload("res://ui/death_screen.tscn")
@@ -37,11 +38,13 @@ func _ready() -> void:
 	_finish_screen = FINISH_SCREEN_SCENE.instantiate()
 	add_child(_finish_screen)
 	_finish_screen.retry_pressed.connect(_on_retry_pressed)
+	_finish_screen.map_pressed.connect(go_to_map)
 
 	_death_screen = DEATH_SCREEN_SCENE.instantiate()
 	add_child(_death_screen)
 	_player.death_finished.connect(_on_death_finished)
 	_death_screen.restart_pressed.connect(respawn_player)
+	_death_screen.map_pressed.connect(go_to_map)
 	_death_screen.quit_pressed.connect(get_tree().quit)
 
 	respawn_player()
@@ -56,6 +59,17 @@ func _physics_process(_delta: float) -> void:
 	_time += 1.0 / Engine.physics_ticks_per_second
 	if _player.global_position.y > _death_y:
 		_player.die(Player.DeathCause.PIT)
+
+
+## Esc wraca na mapę w każdej chwili. Na ekranie wyniku gra jest zapauzowana i Esc obsługuje tam przycisk.
+func _unhandled_key_input(event: InputEvent) -> void:
+	var key := event as InputEventKey
+	if key.pressed and key.physical_keycode == KEY_ESCAPE:
+		go_to_map()
+
+
+func go_to_map() -> void:
+	get_tree().change_scene_to_file(MENU_PATH)
 
 
 func respawn_player() -> void:

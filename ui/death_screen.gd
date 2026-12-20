@@ -4,6 +4,7 @@ extends CanvasLayer
 ## Poziom dodaje ten ekran sam i pokazuje go, gdy animacja śmierci się skończy (patrz level/level.gd).
 
 signal restart_pressed
+signal map_pressed
 signal quit_pressed
 
 ## Każda podpowiedź musi zmieścić się w jednym wierszu. Kolejne śmierci od tego samego pokazują je po kolei.
@@ -46,6 +47,7 @@ var _times_shown := {}
 func _ready() -> void:
 	hide()
 	%Restart.pressed.connect(restart_pressed.emit)
+	%Map.pressed.connect(map_pressed.emit)
 	%Quit.pressed.connect(quit_pressed.emit)
 
 
