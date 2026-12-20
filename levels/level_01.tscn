@@ -7,6 +7,7 @@
 [ext_resource type="PackedScene" path="res://enemies/slime.tscn" id="5_slime"]
 [ext_resource type="PackedScene" uid="uid://ck1baacoo4twa" path="res://player/player.tscn" id="6_qdeet"]
 [ext_resource type="PackedScene" path="res://enemies/wisp.tscn" id="7_wisp"]
+[ext_resource type="PackedScene" path="res://enemies/skeleton.tscn" id="8_skeleton"]
 
 [node name="Level01" type="Node2D" unique_id=494071068]
 script = ExtResource("1_cg8v6")
@@ -46,3 +47,6 @@ position = Vector2(4224, 576)
 
 [node name="Wisp2" parent="." unique_id=957248589 instance=ExtResource("7_wisp")]
 position = Vector2(4928, 448)
+
+[node name="Skeleton" parent="." instance=ExtResource("8_skeleton")]
+position = Vector2(4096, 896)

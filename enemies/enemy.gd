@@ -1,7 +1,7 @@
 class_name Enemy
 extends Area2D
 ## Wspólna baza wrogów: ginie od każdego kontaktu z graczem. Miecz, slide, dash i ground pound dają za to prędkość,
-## a zwykłe zderzenie ją zabiera.
+## a zwykłe zderzenie ją zabiera. Wyjątkiem są wrogowie z deflects_attacks.
 ## Trafienia i zderzenia sprawdza gracz (patrz player/player.gd).
 ## Scena wroga potrzebuje węzłów Visual (obrazek) i CollisionShape2D. Wygląd żywego wroga: _animate().
 
@@ -10,6 +10,8 @@ const GROUP := "enemies"
 
 ## Zabicie tego wroga od razu odnawia dash. Tacy wrogowie są niebiescy, żeby gracz poznał ich po kolorze.
 @export var refills_dash := false
+## Odbija każdy atak i zderzenie: wróg przeżywa, a gracz leci do tyłu i traci prędkość. Pokonuje go tylko parowanie.
+@export var deflects_attacks := false
 
 @export_group("Śmierć")
 ## O ile szybciej od gracza zabity wróg leci w prawo (px/s).
@@ -48,6 +50,11 @@ func _process(delta: float) -> void:
 
 ## Ruch żywego wroga w miejscu, tylko na obrazku. Czas podaje _time.
 func _animate() -> void:
+	pass
+
+
+## Wróg właśnie odbił gracza (tylko wygląd).
+func strike() -> void:
 	pass
 
 

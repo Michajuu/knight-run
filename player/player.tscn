@@ -6,7 +6,8 @@
 [ext_resource type="Script" uid="uid://dh320pbdcebar" path="res://player/sword.gd" id="4"]
 [ext_resource type="Script" uid="uid://ceruadhy3odpq" path="res://player/dash_aim.gd" id="5"]
 [ext_resource type="Script" uid="uid://x30oi3no0ybb" path="res://player/shock_wave.gd" id="6"]
-[ext_resource type="Script" path="res://player/after_image.gd" id="7"]
+[ext_resource type="Script" uid="uid://blaf6l52yjljv" path="res://player/after_image.gd" id="7"]
+[ext_resource type="Script" path="res://player/shield.gd" id="8"]
 
 [sub_resource type="RectangleShape2D" id="shape"]
 size = Vector2(48, 96)
@@ -22,7 +23,7 @@ top_level = true
 z_index = -1
 script = ExtResource("2")
 
-[node name="AfterImage" type="Node2D" parent="."]
+[node name="AfterImage" type="Node2D" parent="." unique_id=908663429]
 top_level = true
 z_index = -1
 script = ExtResource("7")
@@ -42,19 +43,23 @@ polygon = PackedVector2Array(-24, -96, 24, -96, 24, 0, -24, 0)
 color = Color(0.08, 0.1, 0.16, 1)
 polygon = PackedVector2Array(4, -82, 24, -82, 24, -69, 4, -69)
 
-[node name="DashShape" type="Polygon2D" parent="."]
+[node name="DashShape" type="Polygon2D" parent="." unique_id=1964836246]
 visible = false
 position = Vector2(0, -48)
 color = Color(0.3, 0.65, 1, 1)
 polygon = PackedVector2Array(-40, -36, 56, 0, -40, 36)
 
-[node name="Visor" type="Polygon2D" parent="DashShape"]
+[node name="Visor" type="Polygon2D" parent="DashShape" unique_id=1886921217]
 color = Color(0.08, 0.1, 0.16, 1)
 polygon = PackedVector2Array(4, -13, 21.3, -13, 53.3, -1, 4, -1)
 
 [node name="Sword" type="Node2D" parent="." unique_id=1154005996]
 position = Vector2(10, -46)
 script = ExtResource("4")
+
+[node name="Shield" type="Node2D" parent="."]
+position = Vector2(32, -48)
+script = ExtResource("8")
 
 [node name="DashAim" type="Node2D" parent="." unique_id=1272885073]
 top_level = true

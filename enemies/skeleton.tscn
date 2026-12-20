@@ -1,0 +1,70 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://enemies/skeleton.gd" id="1"]
+
+[sub_resource type="RectangleShape2D" id="shape"]
+size = Vector2(44, 88)
+
+[node name="Skeleton" type="Area2D"]
+collision_layer = 4
+collision_mask = 0
+monitoring = false
+script = ExtResource("1")
+deflects_attacks = true
+
+[node name="Visual" type="Node2D" parent="."]
+
+[node name="LeftLeg" type="Polygon2D" parent="Visual"]
+color = Color(0.9, 0.89, 0.8, 1)
+polygon = PackedVector2Array(-12, -32, -5, -32, -5, -5, -5, 0, -18, 0, -18, -6, -12, -6)
+
+[node name="RightLeg" type="Polygon2D" parent="Visual"]
+color = Color(0.9, 0.89, 0.8, 1)
+polygon = PackedVector2Array(5, -32, 12, -32, 12, 0, -1, 0, -1, -6, 5, -6)
+
+[node name="Spine" type="Polygon2D" parent="Visual"]
+color = Color(0.9, 0.89, 0.8, 1)
+polygon = PackedVector2Array(-3, -64, 3, -64, 3, -34, -3, -34)
+
+[node name="TopRib" type="Polygon2D" parent="Visual"]
+color = Color(0.9, 0.89, 0.8, 1)
+polygon = PackedVector2Array(-17, -61, 17, -61, 17, -55, -17, -55)
+
+[node name="BottomRib" type="Polygon2D" parent="Visual"]
+color = Color(0.9, 0.89, 0.8, 1)
+polygon = PackedVector2Array(-14, -51, 14, -51, 14, -45, -14, -45)
+
+[node name="Pelvis" type="Polygon2D" parent="Visual"]
+color = Color(0.9, 0.89, 0.8, 1)
+polygon = PackedVector2Array(-14, -39, 14, -39, 10, -30, -10, -30)
+
+[node name="Skull" type="Polygon2D" parent="Visual"]
+color = Color(0.9, 0.89, 0.8, 1)
+polygon = PackedVector2Array(-12, -92, 12, -92, 17, -87, 17, -73, 10, -70, 10, -64, -12, -64, -12, -70, -17, -73, -17, -87)
+
+[node name="LeftEye" type="Polygon2D" parent="Visual"]
+color = Color(0.08, 0.1, 0.16, 1)
+polygon = PackedVector2Array(-13, -85, -5, -85, -5, -75, -13, -75)
+
+[node name="RightEye" type="Polygon2D" parent="Visual"]
+color = Color(0.08, 0.1, 0.16, 1)
+polygon = PackedVector2Array(0, -85, 8, -85, 8, -75, 0, -75)
+
+[node name="Arm" type="Node2D" parent="Visual"]
+position = Vector2(-15, -58)
+
+[node name="Bone" type="Polygon2D" parent="Visual/Arm"]
+color = Color(0.9, 0.89, 0.8, 1)
+polygon = PackedVector2Array(3, -3, 3, 3, -20, -10, -17, -16)
+
+[node name="Blade" type="Polygon2D" parent="Visual/Arm"]
+color = Color(0.72, 0.76, 0.84, 1)
+polygon = PackedVector2Array(-23, -20, -15, -20, -15, -72, -19, -82, -23, -72)
+
+[node name="Hilt" type="Polygon2D" parent="Visual/Arm"]
+color = Color(0.75, 0.25, 0.2, 1)
+polygon = PackedVector2Array(-30, -23, -8, -23, -8, -17, -16, -17, -16, -6, -22, -6, -22, -17, -30, -17)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="."]
+position = Vector2(0, -44)
+shape = SubResource("shape")
