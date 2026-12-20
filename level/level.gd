@@ -105,8 +105,6 @@ func _on_finish_reached() -> void:
 	if _player.is_dead: # Martwy gracz może jeszcze spaść na metę.
 		return
 	get_tree().paused = true
-	var enemies := get_tree().get_nodes_in_group(Enemy.GROUP)
-	var kills := enemies.filter(func(enemy: Enemy) -> bool: return enemy.is_dead).size()
 	var level_name := scene_file_path.get_file().get_basename()
 	var time := roundi(_time * 100.0)
 	var ability := _chest_ability() # Przed zapisem, bo potem to już nie jest pierwsze przejście.
@@ -115,7 +113,7 @@ func _on_finish_reached() -> void:
 		_finish.chest.hide()
 		_chest_screen.open(_finish.chest.get_global_transform_with_canvas(), ability)
 		await _chest_screen.closed
-	_finish_screen.show_result(time, kills, enemies.size(), Records.best_time(level_name, Progress.new_game_plus), is_record)
+	_finish_screen.show_result(time, Records.best_time(level_name, Progress.new_game_plus), is_record)
 
 
 ## Umiejętność, którą da ukończenie tego poziomu. Pusta, jeśli poziom już był ukończony albo nic nie odblokowuje.
