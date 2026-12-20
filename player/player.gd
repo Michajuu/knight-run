@@ -52,6 +52,9 @@ const DASH_CHECK_STEP := 16.0
 @export var dash_range := 700.0
 ## Prędkość lotu podczas dasha (px/s).
 @export var dash_speed := 2400.0
+## Prędkość, z jaką gracza wyrzuca po trafieniu we wroga, w kierunku dasha (px/s).
+## W poziomie wraca potem do prędkości biegu w tempie acceleration, a w górę nie przekracza jump_velocity.
+@export var dash_launch_speed := 1600.0
 ## Tempo czasu podczas celowania (1 = normalne).
 @export_range(0.05, 1.0) var aim_time_scale := 0.2
 
@@ -512,13 +515,19 @@ func _dash(delta: float) -> void:
 		_end_dash()
 
 
+## Po trafieniu wyrzuca gracza dalej w kierunku lotu. Bez trafienia gracz po prostu biegnie dalej.
 func _end_dash() -> void:
 	_is_dashing = false
 	_sword.hide()
-	# Pusty ruch odświeża is_on_floor(), które pamięta jeszcze miejsce sprzed dasha.
-	velocity = Vector2.ZERO
+	var launch := Vector2(speed, 0.0)
+	if _dash_target.is_dead:
+		launch = velocity.normalized() * dash_launch_speed
+		launch = Vector2(maxf(launch.x, speed), maxf(launch.y, -jump_velocity))
+	# Prawie pusty ruch odświeża is_on_floor(), które pamięta jeszcze miejsce sprzed dasha.
+	# Przy wyrzucie w górę musi iść w górę, żeby Godot nie przyciągnął gracza do pobliskiej podłogi.
+	velocity = Vector2.UP if launch.y < 0.0 else Vector2.ZERO
 	move_and_slide()
-	velocity = Vector2(speed, 0.0)
+	velocity = launch
 	_coyote_left = 0.0
 
 
