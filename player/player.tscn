@@ -6,6 +6,7 @@
 [ext_resource type="Script" uid="uid://dh320pbdcebar" path="res://player/sword.gd" id="4"]
 [ext_resource type="Script" uid="uid://ceruadhy3odpq" path="res://player/dash_aim.gd" id="5"]
 [ext_resource type="Script" uid="uid://x30oi3no0ybb" path="res://player/shock_wave.gd" id="6"]
+[ext_resource type="Script" path="res://player/after_image.gd" id="7"]
 
 [sub_resource type="RectangleShape2D" id="shape"]
 size = Vector2(48, 96)
@@ -20,6 +21,11 @@ script = ExtResource("1")
 top_level = true
 z_index = -1
 script = ExtResource("2")
+
+[node name="AfterImage" type="Node2D" parent="."]
+top_level = true
+z_index = -1
+script = ExtResource("7")
 
 [node name="StarBurst" type="Node2D" parent="." unique_id=430291429]
 top_level = true
@@ -41,6 +47,10 @@ visible = false
 position = Vector2(0, -48)
 color = Color(0.3, 0.65, 1, 1)
 polygon = PackedVector2Array(-40, -36, 56, 0, -40, 36)
+
+[node name="Visor" type="Polygon2D" parent="DashShape"]
+color = Color(0.08, 0.1, 0.16, 1)
+polygon = PackedVector2Array(4, -13, 21.3, -13, 53.3, -1, 4, -1)
 
 [node name="Sword" type="Node2D" parent="." unique_id=1154005996]
 position = Vector2(10, -46)

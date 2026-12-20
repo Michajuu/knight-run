@@ -135,6 +135,7 @@ var _is_slamming := false
 ## Trójkąt, który zastępuje postać podczas dasha (tylko wygląd).
 @onready var _dash_shape: Polygon2D = $DashShape
 @onready var _speed_lines: SpeedLines = $SpeedLines
+@onready var _after_image: AfterImage = $AfterImage
 @onready var _star_burst: StarBurst = $StarBurst
 @onready var _sword: Sword = $Sword
 @onready var _dash_aim: DashAim = $DashAim
@@ -224,6 +225,7 @@ func _process(delta: float) -> void:
 	if _is_dashing:
 		_dash_shape.position = _collision.position
 		_dash_shape.rotation = velocity.angle() # Czubkiem w kierunku lotu.
+		_after_image.follow(_dash_shape)
 	var weight := 1.0 - exp(-tilt_response * delta)
 	_squash_left -= delta
 	if _squash_left <= 0.0:
@@ -515,6 +517,7 @@ func _start_dash() -> void:
 	_stop_aiming()
 	_is_dashing = true
 	_dash_cooldown_left = dash_cooldown
+	_after_image.start(_collision.global_position)
 	_attack_left = 0.0
 	_jump_buffer_left = 0.0
 	_jump_rising = false
