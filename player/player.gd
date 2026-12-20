@@ -109,6 +109,15 @@ const DASH_CHECK_STEP := 16.0
 ## Skala postaci spłaszczonej na ziemi po ground poundzie: szersza i niższa (tylko wygląd).
 @export var slam_squash := Vector2(1.5, 0.6)
 
+@export_group("Kamera")
+## O ile pikseli przed graczem jest środek ekranu przy min_speed. Dalej rośnie równo z prędkością biegu.
+## Przy mniej niż 130 cel dasha mógłby być poza ekranem.
+@export var camera_lead_min := 150.0
+## O ile pikseli przed graczem jest środek ekranu przy max_speed.
+@export var camera_lead_max := 400.0
+## Jak szybko kamera dopasowuje się do nowej prędkości.
+@export var camera_response := 3.0
+
 @export_group("Śmierć")
 ## Przez ile sekund postać przewraca się do przodu.
 @export var topple_time := 0.45
@@ -177,7 +186,7 @@ var _topple_slip := 0.0
 ## Czerń nad całym poziomem, z okrągłą dziurą w środku.
 @onready var _blackout: Polygon2D = $Blackout
 @onready var _camera: Camera2D = $Camera2D
-## Miejsce kamery w biegu: gracz jest na lewo od środka ekranu.
+## Miejsce kamery w biegu: gracz jest na lewo od środka ekranu, tym dalej, im szybciej biegnie.
 @onready var _camera_place := _camera.position
 ## Miejsce ręki na obrazku postaci.
 @onready var _hand := _sword.position
@@ -293,6 +302,8 @@ func _process(delta: float) -> void:
 	if is_dead:
 		_animate_death(delta)
 		return
+	_camera_place.x = lerpf(_camera_place.x, _camera_lead(), 1.0 - exp(-camera_response * delta))
+	_camera.position = _camera_place
 	_visual.visible = not _is_dashing
 	_dash_shape.visible = _is_dashing
 	if _is_dashing:
@@ -338,6 +349,7 @@ func respawn(spawn_position: Vector2) -> void:
 	_is_slamming = false
 	is_dead = false
 	_blackout.hide()
+	_camera_place.x = _camera_lead()
 	_camera.position = _camera_place
 	_visual.transform = Transform2D.IDENTITY
 	_set_low(false)
@@ -415,6 +427,11 @@ func _animate_death(delta: float) -> void:
 	_camera.position = _camera_place.lerp(body_center, smoothstep(0.0, 1.0, dark))
 	if _death_time >= end:
 		death_finished.emit()
+
+
+## Liczy się prędkość biegu, a nie chwilowa, żeby odrzut i dash nie szarpały kamerą.
+func _camera_lead() -> float:
+	return remap(clampf(speed, min_speed, max_speed), min_speed, max_speed, camera_lead_min, camera_lead_max)
 
 
 func _target_scale() -> Vector2:
