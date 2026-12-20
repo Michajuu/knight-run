@@ -11,7 +11,7 @@ const FINISH_SCREEN_SCENE := preload("res://ui/finish_screen.tscn")
 @export var death_margin := 64.0
 
 var _death_y := 0.0
-## Czas gry od ostatniego odrodzenia (s). Podczas celowania dashem płynie wolniej, jak cała gra.
+## Czas rzeczywisty od ostatniego odrodzenia (s), bez pauzy. Celowanie dashem go nie zwalnia.
 var _time := 0.0
 var _finish_screen: FinishScreen
 
@@ -42,8 +42,9 @@ func _exit_tree() -> void:
 	get_tree().paused = false # Pauza jest wspólna dla całej gry, więc nie może zostać po poziomie.
 
 
-func _physics_process(delta: float) -> void:
-	_time += delta
+func _physics_process(_delta: float) -> void:
+	# Delta jest mniejsza, gdy gra zwalnia, a klatek fizyki na sekundę jest zawsze tyle samo.
+	_time += 1.0 / Engine.physics_ticks_per_second
 	if _player.global_position.y > _death_y:
 		_player.die()
 
