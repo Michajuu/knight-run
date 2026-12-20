@@ -167,6 +167,9 @@ var _topple_slip := 0.0
 @onready var _dash_aim: DashAim = $DashAim
 @onready var _shock_wave: ShockWave = $ShockWave
 @onready var _blackout: Polygon2D = $Blackout
+@onready var _camera: Camera2D = $Camera2D
+## Miejsce kamery w biegu: gracz jest na lewo od środka ekranu.
+@onready var _camera_place := _camera.position
 ## Miejsce ręki na obrazku postaci.
 @onready var _hand := _sword.position
 ## Miejsce tarczy na obrazku postaci.
@@ -314,6 +317,7 @@ func respawn(spawn_position: Vector2) -> void:
 	is_dead = false
 	z_index = 0
 	_blackout.hide()
+	_camera.position = _camera_place
 	_visual.transform = Transform2D.IDENTITY
 	_set_low(false)
 
@@ -353,7 +357,8 @@ func _fall_dead(delta: float) -> void:
 	move_and_slide()
 
 
-## Postać przewraca się wokół przedniego dolnego rogu, coraz szybciej, a potem wszystko poza nią czernieje.
+## Postać przewraca się wokół przedniego dolnego rogu, coraz szybciej, a potem wszystko poza nią czernieje,
+## a kamera najeżdża tak, że postać leży na środku ekranu.
 func _animate_death(delta: float) -> void:
 	var end := topple_time + blackout_time
 	if _death_time >= end:
@@ -368,7 +373,10 @@ func _animate_death(delta: float) -> void:
 	_visual.rotation = angle
 	_visual.position = (Vector2(0.0, _half_width * absf(tan(slope)))
 			+ (corner + Vector2(-_topple_slip * fall, 0.0)).rotated(slope) - corner.rotated(angle))
-	_blackout.modulate.a = clampf((_death_time - topple_time) / blackout_time, 0.0, 1.0)
+	var dark := clampf((_death_time - topple_time) / blackout_time, 0.0, 1.0)
+	_blackout.modulate.a = dark
+	var body_center := _visual.transform * Vector2(0.0, -_stand_height / 2.0)
+	_camera.position = _camera_place.lerp(body_center, smoothstep(0.0, 1.0, dark))
 	if _death_time >= end:
 		death_finished.emit()
 
