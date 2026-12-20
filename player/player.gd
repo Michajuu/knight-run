@@ -49,12 +49,8 @@ const DASH_CHECK_STEP := 16.0
 @export_flags_2d_physics var enemy_mask := 4
 
 @export_group("Parowanie")
-## Ile prędkości biegu kosztuje wyciągnięcie tarczy, także niepotrzebne (px/s). Zabija, jeśli prędkość spadnie poniżej min_speed.
-@export var parry_cost := 50.0
-## Przez ile sekund tarcza paruje.
-@export var parry_time := 0.25
-## Ile sekund po wyciągnięciu tarczy można wyciągnąć ją znowu.
-@export var parry_cooldown := 0.5
+## Ile prędkości biegu na sekundę zabiera trzymanie tarczy, na ziemi i w powietrzu (px/s²). Zastępuje zwykłe zmiany prędkości.
+@export var shield_friction := 150.0
 
 @export_group("Dash")
 ## Jak daleko przed graczem dash znajduje wroga (px).
@@ -132,8 +128,7 @@ var _is_low := false
 var _squash_left := 0.0
 var _attack_left := 0.0
 var _attack_cooldown_left := 0.0
-var _parry_left := 0.0
-var _parry_cooldown_left := 0.0
+var _is_shielding := false
 var _is_aiming := false
 ## Gdzie znajdą się stopy gracza, gdy dash dotknie wybranego wroga.
 var _dash_end := Vector2.ZERO
@@ -182,7 +177,9 @@ func _physics_process(delta: float) -> void:
 		_start_slam()
 	_set_low(Input.is_action_pressed("slide") or (_is_low and not _can_stand_up()))
 	if velocity.x > 0.0 or _is_slamming: # W odrzucie od ściany prędkość biegu się nie zmienia.
-		if not is_on_floor():
+		if _is_shielding:
+			speed -= shield_friction * delta
+		elif not is_on_floor():
 			speed -= air_speed_loss * delta
 		elif _is_low and _floor_slope() <= 0.0:
 			speed -= slide_friction * delta
@@ -222,13 +219,14 @@ func _physics_process(delta: float) -> void:
 		if _is_low and was_on_floor and run_velocity > 0.0:
 			_gain_slide_speed(global_position.y - previous_y)
 
-	if not _update_parry(delta) or not _update_attack(delta):
+	_update_shield()
+	if not _update_attack(delta):
 		return
 	# W odrzucie gracz przelatuje przez wrogów.
 	if velocity.x > 0.0:
 		var touched := _enemies_in(_body_rect())
-		if _parry_left > 0.0:
-			_parry(touched)
+		if _is_shielding:
+			_block(touched)
 		elif _is_sliding():
 			if not _kill(touched):
 				return
@@ -275,8 +273,7 @@ func respawn(spawn_position: Vector2) -> void:
 	_attack_left = 0.0
 	_attack_cooldown_left = 0.0
 	_sword.hide()
-	_parry_left = 0.0
-	_parry_cooldown_left = 0.0
+	_is_shielding = false
 	_shield.reset()
 	_stop_aiming()
 	_is_dashing = false
@@ -416,38 +413,38 @@ func _rect_ahead(distance: float) -> Rect2:
 	return body.merge(Rect2(body.position + ahead, body.size))
 
 
-## Wyciąga i chowa tarczę. Zwraca false, jeśli gracz zginął, bo nie stać go było na parowanie.
-func _update_parry(delta: float) -> bool:
-	var was_up := _parry_left > 0.0
-	_parry_left -= delta
-	_parry_cooldown_left -= delta
-	if _is_sliding():
-		_parry_left = 0.0 # Slide blokuje tarczę tak samo jak miecz.
-	elif Input.is_action_just_pressed("parry") and _parry_cooldown_left <= 0.0 and velocity.x > 0.0:
-		speed -= parry_cost
-		if speed < min_speed:
-			die()
-			return false
-		velocity.x = minf(velocity.x, speed) # Spowolnienie czuć od razu.
-		_parry_left = parry_time
-		_parry_cooldown_left = parry_cooldown
+## Tarcza jest w górze tak długo, jak gracz trzyma przycisk. Slide ją blokuje tak samo jak miecz.
+func _update_shield() -> void:
+	var up := Input.is_action_pressed("parry") and not _is_sliding()
+	if up == _is_shielding:
+		return
+	_is_shielding = up
+	if up:
 		_stop_attack()
 		_shield.raise_up()
-	if was_up and _parry_left <= 0.0:
+	else:
 		_shield.lower()
-	return true
 
 
-func _stop_parry() -> void:
-	_parry_left = 0.0
+func _stop_shield() -> void:
+	_is_shielding = false
 	_shield.lower()
 
 
-## Tarcza pokonuje każdego dotkniętego wroga, także tego, który odbija ataki. Nie zabiera za to prędkości ani jej nie daje.
-func _parry(enemies: Array[Enemy]) -> void:
+## Tarcza zabija wrogów, którzy sami atakują (deflects_attacks), i daje za to prędkość jak slide.
+## Od innych gracz się odbija bez straty prędkości, a oni przeżywają.
+func _block(enemies: Array[Enemy]) -> void:
+	var blocked := false
 	for enemy in enemies:
-		_defeat(enemy, velocity.x)
-		_shield.flash()
+		if enemy.deflects_attacks:
+			_defeat(enemy, velocity.x)
+			speed = minf(speed + kill_speed_gain, max_speed)
+			_shield.flash()
+		else:
+			blocked = true
+	if blocked:
+		_squash_on_wall()
+		velocity.x = -wall_bounce_speed
 
 
 func _stop_attack() -> void:
@@ -461,7 +458,7 @@ func _update_attack(delta: float) -> bool:
 	_attack_cooldown_left -= delta
 	if _is_sliding():
 		_attack_left = 0.0 # Slide blokuje miecz i przerywa zaczęty zamach.
-	elif Input.is_action_just_pressed("attack") and _attack_cooldown_left <= 0.0 and _parry_left <= 0.0:
+	elif Input.is_action_just_pressed("attack") and _attack_cooldown_left <= 0.0 and not _is_shielding:
 		_attack_left = attack_time
 		_attack_cooldown_left = attack_cooldown
 	if _attack_left <= 0.0:
@@ -617,7 +614,7 @@ func _start_dash() -> void:
 	_dash_cooldown_left = dash_cooldown
 	_after_image.start(_collision.global_position)
 	_stop_attack()
-	_stop_parry()
+	_stop_shield()
 	_jump_buffer_left = 0.0
 	_jump_rising = false
 
@@ -659,7 +656,7 @@ func _start_slam() -> void:
 	_stop_aiming()
 	_is_slamming = true
 	_stop_attack()
-	_stop_parry()
+	_stop_shield()
 	_coyote_left = 0.0
 	_jump_rising = false
 
@@ -667,7 +664,6 @@ func _start_slam() -> void:
 ## Spada pionowo, zabijając wrogów po drodze. Po lądowaniu od razu biegnie dalej ze swoją prędkością.
 func _slam(delta: float) -> void:
 	_attack_cooldown_left -= delta
-	_parry_cooldown_left -= delta
 	_update_jump(delta) # Zapamiętuje skok wciśnięty tuż przed lądowaniem.
 	velocity = Vector2(0.0, slam_speed)
 	move_and_slide()

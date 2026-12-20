@@ -10,7 +10,7 @@ const GROUP := "enemies"
 
 ## Zabicie tego wroga od razu odnawia dash. Tacy wrogowie są niebiescy, żeby gracz poznał ich po kolorze.
 @export var refills_dash := false
-## Odbija każdy atak i zderzenie: wróg przeżywa, a gracz leci do tyłu i traci prędkość. Pokonuje go tylko parowanie.
+## Odbija każdy atak i zderzenie: wróg przeżywa, a gracz leci do tyłu i traci prędkość. Pokonuje go tylko tarcza.
 @export var deflects_attacks := false
 
 @export_group("Śmierć")

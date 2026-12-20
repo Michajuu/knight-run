@@ -1,6 +1,6 @@
 class_name Skeleton
 extends Enemy
-## Szkielet z uniesionym mieczem: stoi w miejscu i odbija każdy atak (patrz deflects_attacks). Pokonuje go tylko parowanie.
+## Szkielet z uniesionym mieczem: stoi w miejscu i odbija każdy atak (patrz deflects_attacks). Pokonuje go tylko tarcza.
 ## Punkt (0, 0) sceny to jego stopy.
 
 ## Jak mocno kołysze się uniesiony miecz (stopnie, tylko wygląd).

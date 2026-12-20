@@ -1,6 +1,6 @@
 class_name Shield
 extends Node2D
-## Wygląd tarczy podczas parowania: wysuwa się przed gracza, a po udanym parowaniu błyska. Parowanie liczy player.gd.
+## Wygląd trzymanej tarczy: wysuwa się przed gracza, a po pokonaniu wroga błyska. Trafienia liczy player.gd.
 
 @export var color := Color(0.85, 0.2, 0.25)
 @export var rim_color := Color(1.0, 0.8, 0.2)
