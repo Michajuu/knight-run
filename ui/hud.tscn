@@ -2,6 +2,7 @@
 
 [ext_resource type="Script" path="res://ui/hud.gd" id="1"]
 [ext_resource type="Script" path="res://ui/speedometer.gd" id="2"]
+[ext_resource type="Script" path="res://ui/dash_icon.gd" id="3"]
 
 [node name="Hud" type="CanvasLayer"]
 script = ExtResource("1")
@@ -15,3 +16,13 @@ offset_right = 176.0
 offset_bottom = 96.0
 mouse_filter = 2
 script = ExtResource("2")
+
+[node name="DashIcon" type="Control" parent="."]
+layout_mode = 3
+anchors_preset = 0
+offset_left = 16.0
+offset_top = 108.0
+offset_right = 80.0
+offset_bottom = 172.0
+mouse_filter = 2
+script = ExtResource("3")

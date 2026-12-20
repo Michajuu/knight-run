@@ -5,3 +5,4 @@ extends CanvasLayer
 
 func setup(player: Player) -> void:
 	$Speedometer.player = player
+	$DashIcon.player = player

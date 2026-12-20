@@ -55,6 +55,8 @@ const DASH_CHECK_STEP := 16.0
 ## Prędkość, z jaką gracza wyrzuca po trafieniu we wroga, w kierunku dasha (px/s).
 ## W poziomie wraca potem do prędkości biegu w tempie acceleration, a w górę nie przekracza jump_velocity.
 @export var dash_launch_speed := 1600.0
+## Ile sekund po rozpoczęciu dasha można znowu celować. Samo celowanie i jego anulowanie nic nie kosztuje.
+@export var dash_cooldown := 2.0
 ## Tempo czasu podczas celowania (1 = normalne).
 @export_range(0.05, 1.0) var aim_time_scale := 0.2
 
@@ -126,6 +128,7 @@ var _is_aiming := false
 var _dash_end := Vector2.ZERO
 var _dash_target: Enemy
 var _is_dashing := false
+var _dash_cooldown_left := 0.0
 var _is_slamming := false
 
 @onready var _visual: Node2D = $Visual
@@ -152,6 +155,7 @@ func _exit_tree() -> void:
 
 
 func _physics_process(delta: float) -> void:
+	_dash_cooldown_left = maxf(_dash_cooldown_left - delta, 0.0)
 	if _is_aiming and Input.is_action_just_pressed("attack"):
 		_start_dash()
 	if _is_dashing:
@@ -244,8 +248,14 @@ func respawn(spawn_position: Vector2) -> void:
 	_sword.hide()
 	_stop_aiming()
 	_is_dashing = false
+	_dash_cooldown_left = 0.0
 	_is_slamming = false
 	_set_low(false)
+
+
+## Jaka część cooldownu dasha już minęła: 0 = dash dopiero ruszył, 1 = gotowy.
+func dash_charge() -> float:
+	return 1.0 - _dash_cooldown_left / dash_cooldown if _dash_cooldown_left > 0.0 else 1.0
 
 
 func die() -> void:
@@ -414,10 +424,10 @@ func _enemies_in(area: Rect2, angle := 0.0) -> Array[Enemy]:
 
 
 ## Przycisk dasha włącza i wyłącza celowanie. Celowanie kończy się też samo, gdy nie ma w kogo
-## celować albo gracz się odbije.
+## celować albo gracz się odbije. W czasie cooldownu się nie włącza.
 func _update_aim() -> void:
 	if Input.is_action_just_pressed("dash"):
-		_is_aiming = not _is_aiming
+		_is_aiming = not _is_aiming and _dash_cooldown_left <= 0.0
 	if not _is_aiming:
 		_stop_aiming()
 		return
@@ -497,6 +507,7 @@ func _is_way_clear(motion: Vector2) -> bool:
 func _start_dash() -> void:
 	_stop_aiming()
 	_is_dashing = true
+	_dash_cooldown_left = dash_cooldown
 	_attack_left = 0.0
 	_jump_buffer_left = 0.0
 	_jump_rising = false
