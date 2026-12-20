@@ -15,7 +15,7 @@ const DASH_CHECK_STEP := 16.0
 ## Największa możliwa prędkość biegu (px/s).
 @export var max_speed := 1000.0
 ## Prędkość, do której gracz sam się rozpędza na ziemi (px/s). Powyżej niej sam zwalnia.
-@export var cruise_speed := 800.0
+@export var cruise_speed := 700.0
 ## O ile sama rośnie prędkość biegu poniżej cruise_speed w ciągu sekundy (px/s²). Działa tylko na ziemi, poza hamowaniem slide'em.
 @export var speed_growth := 10.0
 ## O ile sama spada prędkość biegu powyżej cruise_speed w ciągu sekundy (px/s²). Działa tam, gdzie speed_growth.

@@ -1,58 +1,59 @@
-[gd_scene format=3]
+[gd_scene format=3 uid="uid://ck1baacoo4twa"]
 
-[ext_resource type="Script" path="res://player/player.gd" id="1"]
-[ext_resource type="Script" path="res://player/speed_lines.gd" id="2"]
-[ext_resource type="Script" path="res://player/star_burst.gd" id="3"]
-[ext_resource type="Script" path="res://player/sword.gd" id="4"]
-[ext_resource type="Script" path="res://player/dash_aim.gd" id="5"]
-[ext_resource type="Script" path="res://player/shock_wave.gd" id="6"]
+[ext_resource type="Script" uid="uid://ctx0mf2ojttd7" path="res://player/player.gd" id="1"]
+[ext_resource type="Script" uid="uid://cut8ov8q6mjom" path="res://player/speed_lines.gd" id="2"]
+[ext_resource type="Script" uid="uid://dmih46sawshh0" path="res://player/star_burst.gd" id="3"]
+[ext_resource type="Script" uid="uid://dh320pbdcebar" path="res://player/sword.gd" id="4"]
+[ext_resource type="Script" uid="uid://ceruadhy3odpq" path="res://player/dash_aim.gd" id="5"]
+[ext_resource type="Script" uid="uid://x30oi3no0ybb" path="res://player/shock_wave.gd" id="6"]
 
 [sub_resource type="RectangleShape2D" id="shape"]
 size = Vector2(48, 96)
 
-[node name="Player" type="CharacterBody2D"]
+[node name="Player" type="CharacterBody2D" unique_id=1729629847]
 collision_layer = 2
 floor_max_angle = 0.87266463
 floor_snap_length = 24.0
 script = ExtResource("1")
+cruise_speed = 700.0
 
-[node name="SpeedLines" type="Node2D" parent="."]
-z_index = -1
+[node name="SpeedLines" type="Node2D" parent="." unique_id=803377730]
 top_level = true
+z_index = -1
 script = ExtResource("2")
 
-[node name="StarBurst" type="Node2D" parent="."]
-z_index = -1
+[node name="StarBurst" type="Node2D" parent="." unique_id=430291429]
 top_level = true
+z_index = -1
 script = ExtResource("3")
 
-[node name="Visual" type="Node2D" parent="."]
+[node name="Visual" type="Node2D" parent="." unique_id=2108852152]
 
-[node name="Body" type="Polygon2D" parent="Visual"]
+[node name="Body" type="Polygon2D" parent="Visual" unique_id=924473888]
 color = Color(0.3, 0.65, 1, 1)
 polygon = PackedVector2Array(-24, -96, 24, -96, 24, 0, -24, 0)
 
-[node name="Visor" type="Polygon2D" parent="Visual"]
+[node name="Visor" type="Polygon2D" parent="Visual" unique_id=215071959]
 color = Color(0.08, 0.1, 0.16, 1)
 polygon = PackedVector2Array(4, -82, 24, -82, 24, -69, 4, -69)
 
-[node name="Sword" type="Node2D" parent="."]
+[node name="Sword" type="Node2D" parent="." unique_id=1154005996]
 position = Vector2(10, -46)
 script = ExtResource("4")
 
-[node name="DashAim" type="Node2D" parent="."]
-z_index = 2
+[node name="DashAim" type="Node2D" parent="." unique_id=1272885073]
 top_level = true
+z_index = 2
 script = ExtResource("5")
 
-[node name="ShockWave" type="Node2D" parent="."]
-z_index = 1
+[node name="ShockWave" type="Node2D" parent="." unique_id=120003112]
 top_level = true
+z_index = 1
 script = ExtResource("6")
 
-[node name="CollisionShape2D" type="CollisionShape2D" parent="."]
+[node name="CollisionShape2D" type="CollisionShape2D" parent="." unique_id=188106481]
 position = Vector2(0, -48)
 shape = SubResource("shape")
 
-[node name="Camera2D" type="Camera2D" parent="."]
+[node name="Camera2D" type="Camera2D" parent="." unique_id=177057635]
 position = Vector2(250, -100)
