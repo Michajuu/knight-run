@@ -73,6 +73,10 @@ const DASH_CHECK_STEP := 16.0
 ## Jak wysoko nad ziemią zabija fala uderzenia (px).
 @export var slam_height := 64.0
 
+@export_group("Podjazd")
+## Ile prędkości biegu zabiera każdy piksel wysokości na podjeździe, także w slide'ie. Przy 0,4 to ok. 25 px/s na kafelek.
+@export var climb_speed_loss := 0.4
+
 @export_group("Slide")
 ## Ile prędkości biegu daje każdy piksel slide'u w dół zbocza. Przy 0,4 to ok. 25 px/s na kafelek.
 @export var slide_speed_gain := 0.4
@@ -216,8 +220,12 @@ func _physics_process(delta: float) -> void:
 	elif is_on_floor():
 		if not is_on_wall():
 			velocity.x = run_velocity # Nachylenie podłoża nie zmienia tempa biegu.
-		if _is_low and was_on_floor and run_velocity > 0.0:
-			_gain_slide_speed(global_position.y - previous_y)
+		if was_on_floor and run_velocity > 0.0:
+			var descent := global_position.y - previous_y
+			if _is_low:
+				_gain_slide_speed(descent)
+			if descent < 0.0: # Za mała prędkość zabija w następnej klatce.
+				speed += descent * climb_speed_loss
 
 	_update_shield()
 	if not _update_attack(delta):
