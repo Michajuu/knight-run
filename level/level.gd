@@ -34,6 +34,7 @@ func _ready() -> void:
 	_finish.reached.connect(_on_finish_reached)
 	_player.died.connect(_on_player_died)
 
+	Progress.load_mode() # Poziom uruchomiony z edytora omija menu.
 	_player.unlocked_level = Progress.ability_level(_number())
 	if Progress.new_game_plus:
 		RenderingServer.set_default_clear_color(Progress.PLUS_BACKGROUND)

@@ -50,7 +50,7 @@ func _update_mode() -> void:
 
 
 func _on_new_game_plus_pressed() -> void:
-	Progress.new_game_plus = not Progress.new_game_plus
+	Progress.set_new_game_plus(not Progress.new_game_plus)
 	LevelMap.last_place = _map.place # Rycerz zostaje na swoim polu.
 	_map.reload()
 	_update_mode()
@@ -68,7 +68,7 @@ func _on_reset_pressed() -> void:
 
 func _on_reset_confirmed() -> void:
 	Records.clear()
-	Progress.new_game_plus = false
+	Progress.load_mode()
 	LevelMap.last_place = 0
 	_map.reload()
 	_update_mode()

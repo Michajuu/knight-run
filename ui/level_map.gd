@@ -41,6 +41,7 @@ var _completed: Array[int] = []
 
 
 func _ready() -> void:
+	Progress.load_mode()
 	reload()
 
 

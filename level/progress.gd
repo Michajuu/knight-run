@@ -12,7 +12,7 @@ const PARRY_LEVEL := 4
 ## Tło menu i poziomów w New Game+.
 const PLUS_BACKGROUND := Color(0.27, 0.15, 0.4)
 
-## Włącza się w menu głównym. Po uruchomieniu gry zawsze jest zwykły tryb.
+## Przełącza się w menu głównym przez set_new_game_plus, a load_mode wczytuje go z zapisu.
 static var new_game_plus := false
 
 
@@ -37,6 +37,16 @@ static func reachable_level() -> int:
 ## Poziom, według którego działają umiejętności na poziomie o podanym numerze.
 static func ability_level(number: int) -> int:
 	return LEVEL_COUNT if new_game_plus else number
+
+
+static func set_new_game_plus(enabled: bool) -> void:
+	new_game_plus = enabled
+	Records.save_mode(enabled)
+
+
+## Wczytuje tryb z zapisu. Jeśli doszedł nowy, nieukończony poziom, wraca zwykły tryb.
+static func load_mode() -> void:
+	set_new_game_plus(Records.saved_mode() and is_new_game_plus_unlocked())
 
 
 ## New Game+ otwiera się po ukończeniu (w zwykłym trybie) wszystkich poziomów, które już istnieją.
