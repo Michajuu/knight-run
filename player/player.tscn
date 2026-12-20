@@ -15,7 +15,6 @@ collision_layer = 2
 floor_max_angle = 0.87266463
 floor_snap_length = 24.0
 script = ExtResource("1")
-cruise_speed = 700.0
 
 [node name="SpeedLines" type="Node2D" parent="." unique_id=803377730]
 top_level = true
@@ -36,6 +35,12 @@ polygon = PackedVector2Array(-24, -96, 24, -96, 24, 0, -24, 0)
 [node name="Visor" type="Polygon2D" parent="Visual" unique_id=215071959]
 color = Color(0.08, 0.1, 0.16, 1)
 polygon = PackedVector2Array(4, -82, 24, -82, 24, -69, 4, -69)
+
+[node name="DashShape" type="Polygon2D" parent="."]
+visible = false
+position = Vector2(0, -48)
+color = Color(0.3, 0.65, 1, 1)
+polygon = PackedVector2Array(-40, -36, 56, 0, -40, 36)
 
 [node name="Sword" type="Node2D" parent="." unique_id=1154005996]
 position = Vector2(10, -46)

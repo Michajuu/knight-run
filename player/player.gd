@@ -132,6 +132,8 @@ var _dash_cooldown_left := 0.0
 var _is_slamming := false
 
 @onready var _visual: Node2D = $Visual
+## Trójkąt, który zastępuje postać podczas dasha (tylko wygląd).
+@onready var _dash_shape: Polygon2D = $DashShape
 @onready var _speed_lines: SpeedLines = $SpeedLines
 @onready var _star_burst: StarBurst = $StarBurst
 @onready var _sword: Sword = $Sword
@@ -217,6 +219,11 @@ func _physics_process(delta: float) -> void:
 
 
 func _process(delta: float) -> void:
+	_visual.visible = not _is_dashing
+	_dash_shape.visible = _is_dashing
+	if _is_dashing:
+		_dash_shape.position = _collision.position
+		_dash_shape.rotation = velocity.angle() # Czubkiem w kierunku lotu.
 	var weight := 1.0 - exp(-tilt_response * delta)
 	_squash_left -= delta
 	if _squash_left <= 0.0:
@@ -511,7 +518,7 @@ func _start_dash() -> void:
 	_attack_left = 0.0
 	_jump_buffer_left = 0.0
 	_jump_rising = false
-	_sword.show_swing(0.66) # Ostrze prosto przed siebie.
+	_sword.hide()
 
 
 ## Leci prosto do wroga i zabija go przy dotknięciu. Cel może się ruszać, np. spadać,
