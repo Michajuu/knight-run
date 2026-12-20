@@ -5,9 +5,9 @@ class_name Progress
 const LEVEL_COUNT := 5
 const LEVEL_NAME := "level_%02d"
 ## Od którego poziomu działa umiejętność.
-const DASH_LEVEL := 3
-const SLAM_LEVEL := 4
-const PARRY_LEVEL := 5
+const DASH_LEVEL := 2
+const SLAM_LEVEL := 3
+const PARRY_LEVEL := 4
 
 
 ## Rekord poziomu o podanym numerze albo -1.
