@@ -1,7 +1,7 @@
 class_name DashIcon
 extends Control
 ## Ikonka dasha: pierścień wypełnia się w czasie cooldownu (Player.dash_charge()).
-## Pełny, jasny i ze świecącą strzałką = dash gotowy. W tej chwili ikonka na moment rośnie.
+## Nie ma jej, dopóki dash jest zablokowany. Pełny, jasny i ze świecącą strzałką = dash gotowy. W tej chwili ikonka na moment rośnie.
 
 const BACK_COLOR := Color(0.08, 0.1, 0.16, 0.7)
 const WAIT_COLOR := Color(0.5, 0.53, 0.62)
@@ -21,6 +21,7 @@ var _pop_left := 0.0
 func _process(delta: float) -> void:
 	if player == null:
 		return
+	visible = player.can_dash()
 	var charge := player.dash_charge()
 	if charge >= 1.0 and _charge < 1.0:
 		_pop_left = pop_time

@@ -40,6 +40,9 @@ const HINTS := {
 	],
 }
 
+## Dopóki tarcza jest zablokowana, nie ma co jej podpowiadać.
+const DEFLECTED_HINTS_WITHOUT_SHIELD := ["Szkielet odbija ataki. Przeskocz go (Spacja)."]
+
 ## Ile razy gracz zginął już od danej przyczyny.
 var _times_shown := {}
 
@@ -51,8 +54,10 @@ func _ready() -> void:
 	%Quit.pressed.connect(quit_pressed.emit)
 
 
-func show_death(cause: Player.DeathCause) -> void:
+func show_death(cause: Player.DeathCause, can_parry: bool) -> void:
 	var hints: Array = HINTS[cause]
+	if cause == Player.DeathCause.DEFLECTED and not can_parry:
+		hints = DEFLECTED_HINTS_WITHOUT_SHIELD
 	var times: int = _times_shown.get(cause, 0)
 	_times_shown[cause] = times + 1
 	%Hint.text = hints[times % hints.size()]

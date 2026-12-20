@@ -26,7 +26,7 @@ func _update_info() -> void:
 	elif not LevelMap.level_exists(_map.place):
 		_level_name.text = "Poziom %d: w budowie" % _map.place
 	else:
-		var best := LevelMap.best_time(_map.place)
+		var best := Progress.best_time(_map.place)
 		_level_name.text = "Poziom %d   PR: %s" % [_map.place, FinishScreen.format_time(best) if best >= 0 else "brak"]
 
 

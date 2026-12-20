@@ -135,6 +135,9 @@ const DASH_CHECK_STEP := 16.0
 
 ## Prędkość biegu, do której gracz dąży (px/s). Chwilowa, np. w odrzucie, to velocity.x.
 var speed := 0.0
+## Najwyższy poziom, do którego gracz doszedł. Od niego zależy, które umiejętności działają (patrz level/progress.gd).
+## Ustawia go poziom; bez poziomu działa wszystko.
+var unlocked_level := Progress.LEVEL_COUNT
 
 var _coyote_left := 0.0
 var _jump_buffer_left := 0.0
@@ -196,6 +199,18 @@ func _exit_tree() -> void:
 	_stop_aiming() # Tempo czasu jest wspólne dla całej gry, więc nie może zostać zwolnione.
 
 
+func can_dash() -> bool:
+	return unlocked_level >= Progress.DASH_LEVEL
+
+
+func can_slam() -> bool:
+	return unlocked_level >= Progress.SLAM_LEVEL
+
+
+func can_parry() -> bool:
+	return unlocked_level >= Progress.PARRY_LEVEL
+
+
 func _physics_process(delta: float) -> void:
 	if is_dead:
 		_fall_dead(delta)
@@ -206,7 +221,7 @@ func _physics_process(delta: float) -> void:
 	if _is_dashing:
 		_dash(delta)
 		return
-	if Input.is_action_just_pressed("slam") and not is_on_floor() and velocity.x > 0.0:
+	if Input.is_action_just_pressed("slam") and can_slam() and not is_on_floor() and velocity.x > 0.0:
 		_start_slam()
 	_set_low(Input.is_action_pressed("slide") or (_is_low and not _can_stand_up()))
 	if velocity.x > 0.0 or _is_slamming: # W odrzucie od ściany prędkość biegu się nie zmienia.
@@ -526,7 +541,7 @@ func _rect_ahead(distance: float) -> Rect2:
 
 ## Tarcza jest w górze tak długo, jak gracz trzyma przycisk. Slide ją blokuje tak samo jak miecz.
 func _update_shield() -> void:
-	var up := Input.is_action_pressed("parry") and not _is_sliding()
+	var up := Input.is_action_pressed("parry") and can_parry() and not _is_sliding()
 	if up == _is_shielding:
 		return
 	_is_shielding = up
@@ -641,7 +656,7 @@ func _enemies_in(area: Rect2, angle := 0.0) -> Array[Enemy]:
 ## Przycisk dasha włącza i wyłącza celowanie. Celowanie kończy się też samo, gdy nie ma w kogo
 ## celować albo gracz się odbije. W czasie cooldownu się nie włącza.
 func _update_aim() -> void:
-	if Input.is_action_just_pressed("dash"):
+	if Input.is_action_just_pressed("dash") and can_dash():
 		_is_aiming = not _is_aiming and _dash_cooldown_left <= 0.0
 	if not _is_aiming:
 		_stop_aiming()

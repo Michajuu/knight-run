@@ -31,6 +31,9 @@ func _ready() -> void:
 	_finish.reached.connect(_on_finish_reached)
 	_player.died.connect(_on_player_died)
 
+	# Poziom uruchomiony prosto z edytora też ma swoje umiejętności, nawet jeśli gracz jeszcze do niego nie doszedł.
+	_player.unlocked_level = maxi(Progress.reachable_level(), _number())
+
 	_hud = HUD_SCENE.instantiate()
 	add_child(_hud)
 	_hud.setup(_player)
@@ -85,7 +88,7 @@ func _on_player_died() -> void:
 
 
 func _on_death_finished() -> void:
-	_death_screen.show_death(_player.death_cause)
+	_death_screen.show_death(_player.death_cause, _player.can_parry())
 
 
 func _on_finish_reached() -> void:
@@ -97,7 +100,13 @@ func _on_finish_reached() -> void:
 	var level_name := scene_file_path.get_file().get_basename()
 	var time := roundi(_time * 100.0)
 	var is_record := Records.submit(level_name, time)
+	_player.unlocked_level = maxi(_player.unlocked_level, Progress.reachable_level())
 	_finish_screen.show_result(time, kills, enemies.size(), Records.best_time(level_name), is_record)
+
+
+## Numer z nazwy pliku: level_03 -> 3. Dla innych nazw 0.
+func _number() -> int:
+	return scene_file_path.get_file().get_basename().trim_prefix("level_").to_int()
 
 
 func _on_retry_pressed() -> void:

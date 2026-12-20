@@ -1,14 +1,13 @@
 class_name LevelMap
 extends Control
 ## Mapa poziomów jak w Super Mario Bros. 3: rycerz chodzi po prostej ścieżce między polami i wchodzi na nich do poziomów.
-## Za nieukończony poziom nie da się przejść. Ukończony = ma zapisany rekord (patrz level/records.gd).
+## Za nieukończony poziom nie da się przejść. Ukończony = ma zapisany rekord (patrz level/progress.gd).
 
 ## Rycerz stanął na polu albo z niego zszedł (wtedy is_standing = false).
 signal knight_moved
 signal level_chosen(number: int)
 
-const LEVEL_PATH := "res://levels/level_%02d.tscn"
-const LEVEL_COUNT := 5
+const LEVEL_PATH := "res://levels/" + Progress.LEVEL_NAME + ".tscn"
 const FIELD_SIZE := 64.0
 ## Przyciski ruchu: 1 = w prawo, -1 = w lewo.
 const DIRECTIONS := {KEY_RIGHT: 1, KEY_D: 1, KEY_LEFT: -1, KEY_A: -1}
@@ -42,9 +41,8 @@ var _completed := 0
 
 
 func _ready() -> void:
-	while _completed < LEVEL_COUNT and best_time(_completed + 1) >= 0:
-		_completed += 1
-	reachable = mini(_completed + 1, LEVEL_COUNT)
+	_completed = Progress.completed_levels()
+	reachable = Progress.reachable_level()
 	place = last_place if last_place > 0 else maxi(_completed, 1)
 	_target = place
 	_knight = center(place)
@@ -86,11 +84,6 @@ func _gui_input(event: InputEvent) -> void:
 				_go_to(i)
 
 
-## Rekord poziomu o podanym numerze albo -1.
-static func best_time(number: int) -> int:
-	return Records.best_time(level_path(number).get_file().get_basename())
-
-
 static func level_path(number: int) -> String:
 	return LEVEL_PATH % number
 
@@ -103,7 +96,7 @@ static func level_exists(number: int) -> bool:
 ## Środek pola (px). Pola leżą w poziomej linii, w równych odstępach na całą szerokość mapy.
 func center(number: int) -> Vector2:
 	var margin := FIELD_SIZE / 2.0
-	return Vector2(lerpf(margin, size.x - margin, (number - 1.0) / (LEVEL_COUNT - 1.0)), size.y / 2.0)
+	return Vector2(lerpf(margin, size.x - margin, (number - 1.0) / (Progress.LEVEL_COUNT - 1.0)), size.y / 2.0)
 
 
 func _walk(direction: int) -> void:
@@ -126,9 +119,9 @@ func _choose() -> void:
 # --- Rysowanie ---
 
 func _draw() -> void:
-	for i in range(2, LEVEL_COUNT + 1):
+	for i in range(2, Progress.LEVEL_COUNT + 1):
 		_draw_path(center(i - 1), center(i), PATH_COLOR if i <= reachable else LOCKED_PATH_COLOR)
-	for i in range(1, LEVEL_COUNT + 1):
+	for i in range(1, Progress.LEVEL_COUNT + 1):
 		_draw_place(i)
 	_draw_knight()
 

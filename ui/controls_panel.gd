@@ -1,7 +1,7 @@
 class_name ControlsPanel
 extends Control
-## Okno „Sterowanie” w menu głównym. Umiejętność pojawia się na liście, gdy gracz odblokuje jej poziom na mapie.
-## To tylko opis: w samej grze wszystkie umiejętności działają od początku.
+## Okno „Sterowanie” w menu głównym. Umiejętność pojawia się na liście, gdy gracz dojdzie do jej poziomu,
+## i dopiero wtedy działa w grze (patrz level/progress.gd).
 
 signal closed
 
@@ -12,10 +12,10 @@ const FONT_SIZE := 22
 const ABILITIES := [
 	[1, "Skok", "Spacja, W, strzałka w górę"],
 	[1, "Atak mieczem", "Lewy przycisk myszy, J, X"],
-	[2, "Slide (w locie kucanie)", "Trzymaj S albo strzałkę w dół"],
-	[3, "Dash", "Prawy przycisk myszy, K, C, a potem atak"],
-	[4, "Ground pound (w locie)", "E, L, V"],
-	[5, "Tarcza", "Trzymaj Q, I albo Z"],
+	[1, "Slide (w locie kucanie)", "Trzymaj S albo strzałkę w dół"],
+	[Progress.DASH_LEVEL, "Dash", "Prawy przycisk myszy, K, C, a potem atak"],
+	[Progress.SLAM_LEVEL, "Ground pound (w locie)", "E, L, V"],
+	[Progress.PARRY_LEVEL, "Tarcza", "Trzymaj Q, I albo Z"],
 ]
 ## Widoczne zawsze.
 const MAP_CONTROLS := [
