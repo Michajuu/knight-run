@@ -33,6 +33,12 @@ top_level = true
 z_index = -1
 script = ExtResource("3")
 
+[node name="Blackout" type="Polygon2D" parent="."]
+visible = false
+z_index = -1
+color = Color(0, 0, 0, 1)
+polygon = PackedVector2Array(-8000, -8000, 8000, -8000, 8000, 8000, -8000, 8000)
+
 [node name="Visual" type="Node2D" parent="." unique_id=2108852152]
 
 [node name="Body" type="Polygon2D" parent="Visual" unique_id=924473888]

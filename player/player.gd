@@ -5,9 +5,13 @@ extends CharacterBody2D
 ## Robiąc slide na zjazdach, nabiera prędkości. Punkt (0, 0) sceny to stopy postaci.
 
 signal died
+## Postać już leży, a wszystko poza nią jest czarne.
+signal death_finished
 
 ## Co ile pikseli na trasie dasha sprawdzamy, czy gracz dotyka już wroga.
 const DASH_CHECK_STEP := 16.0
+## Martwy gracz jest rysowany nad całym poziomem, a tuż pod nim czerń (węzeł Blackout).
+const DEATH_Z_INDEX := 100
 
 ## Prędkość biegu na starcie i po każdym odrodzeniu (px/s).
 @export var base_speed := 600.0
@@ -103,6 +107,12 @@ const DASH_CHECK_STEP := 16.0
 ## Skala postaci spłaszczonej na ziemi po ground poundzie: szersza i niższa (tylko wygląd).
 @export var slam_squash := Vector2(1.5, 0.6)
 
+@export_group("Śmierć")
+## Przez ile sekund postać przewraca się do przodu.
+@export var topple_time := 0.45
+## Przez ile sekund, gdy postać już leży, wszystko poza nią robi się czarne.
+@export var blackout_time := 0.4
+
 @export_group("Skok")
 ## Prędkość wybicia w górę (px/s). Przy 900 skok ma ok. 2,5 kafelka wysokości.
 @export var jump_velocity := 900.0
@@ -140,6 +150,11 @@ var _dash_target: Enemy
 var _is_dashing := false
 var _dash_cooldown_left := 0.0
 var _is_slamming := false
+## Od śmierci do odrodzenia gracz tylko leży (albo spada) i na nic nie reaguje.
+var is_dead := false
+var _death_time := 0.0
+## Przy ścianie nie ma miejsca, żeby upaść przed siebie, więc stopy odjeżdżają do tyłu.
+var _topple_slip := 0.0
 
 @onready var _visual: Node2D = $Visual
 ## Trójkąt, który zastępuje postać podczas dasha (tylko wygląd).
@@ -151,6 +166,7 @@ var _is_slamming := false
 @onready var _shield: Shield = $Shield
 @onready var _dash_aim: DashAim = $DashAim
 @onready var _shock_wave: ShockWave = $ShockWave
+@onready var _blackout: Polygon2D = $Blackout
 ## Miejsce ręki na obrazku postaci.
 @onready var _hand := _sword.position
 ## Miejsce tarczy na obrazku postaci.
@@ -171,6 +187,9 @@ func _exit_tree() -> void:
 
 
 func _physics_process(delta: float) -> void:
+	if is_dead:
+		_fall_dead(delta)
+		return
 	_dash_cooldown_left = maxf(_dash_cooldown_left - delta, 0.0)
 	if _is_aiming and Input.is_action_just_pressed("attack"):
 		_start_dash()
@@ -217,6 +236,8 @@ func _physics_process(delta: float) -> void:
 
 	if run_velocity > 0.0 and is_on_wall() and get_wall_normal().x < 0.0:
 		_bounce_back()
+		if is_dead:
+			return
 	elif is_on_floor():
 		if not is_on_wall():
 			velocity.x = run_velocity # Nachylenie podłoża nie zmienia tempa biegu.
@@ -244,6 +265,9 @@ func _physics_process(delta: float) -> void:
 
 
 func _process(delta: float) -> void:
+	if is_dead:
+		_animate_death(delta)
+		return
 	_visual.visible = not _is_dashing
 	_dash_shape.visible = _is_dashing
 	if _is_dashing:
@@ -287,6 +311,10 @@ func respawn(spawn_position: Vector2) -> void:
 	_is_dashing = false
 	_dash_cooldown_left = 0.0
 	_is_slamming = false
+	is_dead = false
+	z_index = 0
+	_blackout.hide()
+	_visual.transform = Transform2D.IDENTITY
 	_set_low(false)
 
 
@@ -296,7 +324,53 @@ func dash_charge() -> float:
 
 
 func die() -> void:
+	if is_dead:
+		return
+	is_dead = true
+	_death_time = 0.0
+	_stop_aiming()
+	_stop_attack()
+	_is_shielding = false
+	_shield.reset()
+	_is_dashing = false
+	_is_slamming = false
+	velocity = Vector2(0.0, maxf(velocity.y, 0.0))
+	var forward := Vector2(_stand_height, 0.0).rotated(atan(_floor_slope()))
+	_topple_slip = _stand_height if test_move(global_transform.translated(Vector2(0.0, -4.0)), forward) else 0.0
+	_visual.show()
+	_dash_shape.hide()
+	z_index = DEATH_Z_INDEX
+	_blackout.modulate.a = 0.0
+	_blackout.show()
 	died.emit()
+
+
+## Martwy gracz spada na ziemię. W przepaści przestaje, gdy i tak widać już tylko czerń.
+func _fall_dead(delta: float) -> void:
+	if _death_time >= topple_time + blackout_time:
+		return
+	velocity = Vector2(0.0, minf(velocity.y + gravity * delta, max_fall_speed))
+	move_and_slide()
+
+
+## Postać przewraca się wokół przedniego dolnego rogu, coraz szybciej, a potem wszystko poza nią czernieje.
+func _animate_death(delta: float) -> void:
+	var end := topple_time + blackout_time
+	if _death_time >= end:
+		return
+	_death_time += delta
+	var fall := pow(minf(_death_time / topple_time, 1.0), 2.0)
+	var slope := atan(_floor_slope())
+	var angle := slope + fall * PI / 2.0
+	var corner := Vector2(_half_width, 0.0)
+	_visual.skew = 0.0
+	_visual.scale = _visual.scale.lerp(Vector2.ONE, fall)
+	_visual.rotation = angle
+	_visual.position = (Vector2(0.0, _half_width * absf(tan(slope)))
+			+ (corner + Vector2(-_topple_slip * fall, 0.0)).rotated(slope) - corner.rotated(angle))
+	_blackout.modulate.a = clampf((_death_time - topple_time) / blackout_time, 0.0, 1.0)
+	if _death_time >= end:
+		death_finished.emit()
 
 
 func _target_scale() -> Vector2:
