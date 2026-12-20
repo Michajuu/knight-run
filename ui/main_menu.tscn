@@ -2,6 +2,7 @@
 
 [ext_resource type="Script" path="res://ui/main_menu.gd" id="1"]
 [ext_resource type="Script" path="res://ui/level_map.gd" id="2"]
+[ext_resource type="PackedScene" path="res://ui/controls_panel.tscn" id="3"]
 
 [sub_resource type="StyleBoxFlat" id="button"]
 bg_color = Color(0.2, 0.45, 0.75, 1)
@@ -80,22 +81,26 @@ offset_left = -512.0
 offset_top = 200.0
 offset_right = 512.0
 offset_bottom = 300.0
+theme_override_constants/separation = 16
 
-[node name="Texts" type="VBoxContainer" parent="Info"]
-layout_mode = 2
-size_flags_horizontal = 3
-alignment = 1
-
-[node name="LevelName" type="Label" parent="Info/Texts"]
+[node name="LevelName" type="Label" parent="Info"]
 unique_name_in_owner = true
 layout_mode = 2
+size_flags_horizontal = 3
 theme_override_font_sizes/font_size = 30
 
-[node name="Hint" type="Label" parent="Info/Texts"]
+[node name="Controls" type="Button" parent="Info"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(200, 52)
 layout_mode = 2
-theme_override_colors/font_color = Color(0.7, 0.74, 0.84, 1)
-theme_override_font_sizes/font_size = 18
-text = "Strzałki albo A/D: ruch   Enter albo Spacja: graj   Mysz: kliknij pole"
+size_flags_vertical = 4
+focus_mode = 0
+theme_override_font_sizes/font_size = 24
+theme_override_colors/font_color = Color(1, 1, 1, 1)
+theme_override_styles/normal = SubResource("button")
+theme_override_styles/hover = SubResource("button_hover")
+theme_override_styles/pressed = SubResource("button_pressed")
+text = "Sterowanie"
 
 [node name="Quit" type="Button" parent="Info"]
 unique_name_in_owner = true
@@ -109,6 +114,11 @@ theme_override_styles/normal = SubResource("button")
 theme_override_styles/hover = SubResource("button_hover")
 theme_override_styles/pressed = SubResource("button_pressed")
 text = "Wyjdź z gry"
+
+[node name="ControlsPanel" parent="." instance=ExtResource("3")]
+unique_name_in_owner = true
+visible = false
+layout_mode = 1
 
 [node name="Fade" type="ColorRect" parent="."]
 unique_name_in_owner = true

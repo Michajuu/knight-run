@@ -22,29 +22,30 @@ const LOCKED_COLOR := Color(0.5, 0.53, 0.62)
 const TEXT_COLOR := Color(0.85, 0.85, 0.9)
 const KNIGHT_COLOR := Color(0.3, 0.65, 1.0)
 
-## Pole, z którego gracz ostatnio wszedł do poziomu; tam rycerz stoi po powrocie. -1 = jeszcze nie wchodził.
-static var last_place := -1
+## Pole, z którego gracz ostatnio wszedł do poziomu; tam rycerz stoi po powrocie. 0 = jeszcze nie wchodził.
+static var last_place := 0
 
 ## Prędkość rycerza na mapie (px/s).
 @export var walk_speed := 520.0
 
-## Numer pola, na którym stoi rycerz (w drodze: ostatnie minięte). Pole 0 to start, dalej numery poziomów.
-var place := 0
+## Numer poziomu, na którego polu stoi rycerz (w drodze: ostatnie minięte).
+var place := 1
 var is_standing := true
+## Najwyższy poziom, do którego można dojść.
+var reachable := 1
 
-var _target := 0
+var _target := 1
 var _knight := Vector2.ZERO
 var _time := 0.0
-## Ile poziomów z rzędu jest ukończonych i najwyższe pole, do którego można dojść.
+## Ile poziomów z rzędu jest ukończonych.
 var _completed := 0
-var _reachable := 0
 
 
 func _ready() -> void:
 	while _completed < LEVEL_COUNT and best_time(_completed + 1) >= 0:
 		_completed += 1
-	_reachable = mini(_completed + 1, LEVEL_COUNT)
-	place = last_place if last_place >= 0 else _completed
+	reachable = mini(_completed + 1, LEVEL_COUNT)
+	place = last_place if last_place > 0 else maxi(_completed, 1)
 	_target = place
 	_knight = center(place)
 
@@ -77,7 +78,7 @@ func _gui_input(event: InputEvent) -> void:
 	var click := event as InputEventMouseButton
 	if click == null or not click.pressed or click.button_index != MOUSE_BUTTON_LEFT or not is_standing:
 		return
-	for i in _reachable + 1:
+	for i in range(1, reachable + 1):
 		if Rect2(center(i), Vector2.ZERO).grow(FIELD_SIZE / 2.0).has_point(click.position):
 			if i == place:
 				_choose()
@@ -96,18 +97,18 @@ static func level_path(number: int) -> String:
 
 ## Czy poziom jest już zrobiony. Wystarczy dodać jego plik, żeby mapa go wpuściła.
 static func level_exists(number: int) -> bool:
-	return number > 0 and ResourceLoader.exists(level_path(number))
+	return ResourceLoader.exists(level_path(number))
 
 
 ## Środek pola (px). Pola leżą w poziomej linii, w równych odstępach na całą szerokość mapy.
 func center(number: int) -> Vector2:
 	var margin := FIELD_SIZE / 2.0
-	return Vector2(lerpf(margin, size.x - margin, float(number) / LEVEL_COUNT), size.y / 2.0)
+	return Vector2(lerpf(margin, size.x - margin, (number - 1.0) / (LEVEL_COUNT - 1.0)), size.y / 2.0)
 
 
 func _walk(direction: int) -> void:
 	var next := place + direction
-	if is_standing and next >= 0 and next <= _reachable:
+	if is_standing and next >= 1 and next <= reachable:
 		_go_to(next)
 
 
@@ -125,16 +126,15 @@ func _choose() -> void:
 # --- Rysowanie ---
 
 func _draw() -> void:
-	for i in range(1, LEVEL_COUNT + 1):
-		_draw_path(center(i - 1), center(i), PATH_COLOR if i <= _reachable else LOCKED_PATH_COLOR)
-	_draw_start()
+	for i in range(2, LEVEL_COUNT + 1):
+		_draw_path(center(i - 1), center(i), PATH_COLOR if i <= reachable else LOCKED_PATH_COLOR)
 	for i in range(1, LEVEL_COUNT + 1):
 		_draw_place(i)
 	_draw_knight()
 
 
 func _place_color(number: int) -> Color:
-	if number > _reachable:
+	if number > reachable:
 		return LOCKED_COLOR
 	return DONE_COLOR if number <= _completed else OPEN_COLOR
 
@@ -142,12 +142,6 @@ func _place_color(number: int) -> Color:
 func _draw_path(from: Vector2, to: Vector2, color: Color) -> void:
 	var half := Vector2(11.0, 11.0)
 	draw_rect(Rect2(from.min(to) - half, (to - from).abs() + half * 2.0), color)
-
-
-func _draw_start() -> void:
-	draw_circle(center(0), 26.0, FRAME_COLOR, true, -1.0, true)
-	draw_circle(center(0), 22.0, PATH_COLOR, true, -1.0, true)
-	_draw_text("START", center(0) + Vector2(0.0, 48.0), 18, TEXT_COLOR)
 
 
 ## Kwadratowe pole z numerem, a na ukończonym poziomie także chorągiewka.
