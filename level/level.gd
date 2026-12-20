@@ -17,8 +17,6 @@ var _time := 0.0
 var _hud: Hud
 var _finish_screen: FinishScreen
 var _death_screen: DeathScreen
-## Kopia kafelków pod leżącym graczem, widoczna na czarnym ekranie śmierci.
-var _death_ground: TileMapLayer
 
 @onready var _ground: TileMapLayer = $Ground
 @onready var _player: Player = $Player
@@ -31,14 +29,6 @@ func _ready() -> void:
 	_death_y = _ground.to_global(Vector2(0.0, bottom)).y + death_margin
 	_finish.reached.connect(_on_finish_reached)
 	_player.died.connect(_on_player_died)
-
-	_death_ground = TileMapLayer.new()
-	_death_ground.tile_set = _ground.tile_set
-	_death_ground.collision_enabled = false
-	_death_ground.z_index = Player.DEATH_Z_INDEX # Nad czernią.
-	add_child(_death_ground)
-	move_child(_death_ground, 0) # Ale pod graczem.
-	_death_ground.global_transform = _ground.global_transform
 
 	_hud = HUD_SCENE.instantiate()
 	add_child(_hud)
@@ -66,32 +56,14 @@ func _physics_process(_delta: float) -> void:
 	_time += 1.0 / Engine.physics_ticks_per_second
 	if _player.global_position.y > _death_y:
 		_player.die()
-	# Gracz zabity w locie najpierw musi spaść. W przepaści ziemi nie ma.
-	if _player.is_dead and _player.is_on_floor() and not _death_screen.visible:
-		_keep_ground_under_player()
 
 
 func respawn_player() -> void:
 	_time = 0.0
 	_death_screen.hide()
-	_death_ground.clear()
 	_hud.restore()
 	get_tree().call_group(Enemy.GROUP, "revive")
 	_player.respawn(_spawn_point.global_position)
-
-
-func _keep_ground_under_player() -> void:
-	_death_ground.clear()
-	for point in _player.fallen_ground_points(16.0, 32.0):
-		var cell := _ground.local_to_map(_ground.to_local(point + Vector2(0.0, 8.0)))
-		_copy_to_death_ground(cell)
-		if _ground.get_cell_atlas_coords(cell).x > 0:
-			_copy_to_death_ground(cell + Vector2i.DOWN) # Same trójkąty zbocza stykałyby się tylko rogami.
-
-
-func _copy_to_death_ground(cell: Vector2i) -> void:
-	_death_ground.set_cell(cell, _ground.get_cell_source_id(cell),
-			_ground.get_cell_atlas_coords(cell), _ground.get_cell_alternative_tile(cell))
 
 
 func _on_player_died() -> void:

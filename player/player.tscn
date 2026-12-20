@@ -12,6 +12,24 @@
 [sub_resource type="RectangleShape2D" id="shape"]
 size = Vector2(48, 96)
 
+[sub_resource type="Shader" id="circle_shader"]
+code = "shader_type canvas_item;
+
+uniform float radius = 150.0;
+varying vec2 place;
+
+void vertex() {
+	place = VERTEX;
+}
+
+void fragment() {
+	COLOR.a *= smoothstep(radius - 1.0, radius + 1.0, length(place));
+}
+"
+
+[sub_resource type="ShaderMaterial" id="circle"]
+shader = SubResource("circle_shader")
+
 [node name="Player" type="CharacterBody2D" unique_id=1729629847]
 collision_layer = 2
 floor_max_angle = 0.87266463
@@ -35,7 +53,8 @@ script = ExtResource("3")
 
 [node name="Blackout" type="Polygon2D" parent="."]
 visible = false
-z_index = -1
+z_index = 100
+material = SubResource("circle")
 color = Color(0, 0, 0, 1)
 polygon = PackedVector2Array(-8000, -8000, 8000, -8000, 8000, 8000, -8000, 8000)
 

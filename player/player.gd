@@ -5,13 +5,11 @@ extends CharacterBody2D
 ## Robiąc slide na zjazdach, nabiera prędkości. Punkt (0, 0) sceny to stopy postaci.
 
 signal died
-## Postać już leży, a wszystko poza nią jest czarne.
+## Postać już leży, a wszystko poza kółkiem wokół niej jest czarne.
 signal death_finished
 
 ## Co ile pikseli na trasie dasha sprawdzamy, czy gracz dotyka już wroga.
 const DASH_CHECK_STEP := 16.0
-## Martwy gracz jest rysowany nad całym poziomem, a tuż pod nim czerń (węzeł Blackout).
-const DEATH_Z_INDEX := 100
 
 ## Prędkość biegu na starcie i po każdym odrodzeniu (px/s).
 @export var base_speed := 600.0
@@ -110,8 +108,10 @@ const DEATH_Z_INDEX := 100
 @export_group("Śmierć")
 ## Przez ile sekund postać przewraca się do przodu.
 @export var topple_time := 0.45
-## Przez ile sekund, gdy postać już leży, wszystko poza nią robi się czarne.
+## Przez ile sekund, gdy postać już leży, wszystko poza kółkiem robi się czarne.
 @export var blackout_time := 0.4
+## Promień kółka wokół postaci, które zostaje widoczne, żeby było wiadomo, od czego gracz zginął (px).
+@export var death_circle_radius := 150.0
 
 @export_group("Skok")
 ## Prędkość wybicia w górę (px/s). Przy 900 skok ma ok. 2,5 kafelka wysokości.
@@ -153,7 +153,7 @@ var _is_slamming := false
 ## Od śmierci do odrodzenia gracz tylko leży (albo spada) i na nic nie reaguje.
 var is_dead := false
 var _death_time := 0.0
-## Przy ścianie nie ma miejsca, żeby upaść przed siebie, więc stopy odjeżdżają do tyłu.
+## Przy ścianie albo wrogu nie ma miejsca, żeby upaść przed siebie, więc stopy odjeżdżają do tyłu.
 var _topple_slip := 0.0
 
 @onready var _visual: Node2D = $Visual
@@ -166,6 +166,7 @@ var _topple_slip := 0.0
 @onready var _shield: Shield = $Shield
 @onready var _dash_aim: DashAim = $DashAim
 @onready var _shock_wave: ShockWave = $ShockWave
+## Czerń nad całym poziomem, z okrągłą dziurą w środku.
 @onready var _blackout: Polygon2D = $Blackout
 @onready var _camera: Camera2D = $Camera2D
 ## Miejsce kamery w biegu: gracz jest na lewo od środka ekranu.
@@ -182,6 +183,7 @@ var _topple_slip := 0.0
 
 func _ready() -> void:
 	speed = base_speed
+	(_blackout.material as ShaderMaterial).set_shader_parameter("radius", death_circle_radius)
 	_sword.length = _half_width + attack_reach - _hand.x
 
 
@@ -315,7 +317,6 @@ func respawn(spawn_position: Vector2) -> void:
 	_dash_cooldown_left = 0.0
 	_is_slamming = false
 	is_dead = false
-	z_index = 0
 	_blackout.hide()
 	_camera.position = _camera_place
 	_visual.transform = Transform2D.IDENTITY
@@ -340,31 +341,15 @@ func die() -> void:
 	_is_slamming = false
 	velocity = Vector2(0.0, maxf(velocity.y, 0.0))
 	var forward := Vector2(_stand_height, 0.0).rotated(atan(_floor_slope()))
-	_topple_slip = _stand_height if test_move(global_transform.translated(Vector2(0.0, -4.0)), forward) else 0.0
+	var blocked := test_move(global_transform.translated(Vector2(0.0, -4.0)), forward)
+	if not blocked: # Nie zasłania też wroga, który go zabił.
+		blocked = not _enemies_in(_rect_ahead(_stand_height)).is_empty()
+	_topple_slip = _stand_height if blocked else 0.0
 	_visual.show()
 	_dash_shape.hide()
-	z_index = DEATH_Z_INDEX
 	_blackout.modulate.a = 0.0
 	_blackout.show()
 	died.emit()
-
-
-## Punkty na podłożu pod leżącą postacią, co step pikseli w poziomie, z zapasem margin po obu stronach.
-## Na zboczu zapasu nie ma, żeby ziemia nie sięgała przycisków na ekranie śmierci.
-func fallen_ground_points(step: float, margin: float) -> PackedVector2Array:
-	var slope := _floor_slope()
-	var feet := global_position + Vector2(0.0, _half_width * absf(slope))
-	if absf(slope) > 0.1:
-		margin = 0.0
-	var reach := _stand_height * cos(atan(slope)) # Na zboczu leżąca postać zajmuje w poziomie mniej miejsca.
-	var from := _half_width - _topple_slip - margin
-	var to := _half_width - _topple_slip + reach + margin
-	var points := PackedVector2Array()
-	var x := from
-	while x <= to:
-		points.append(feet + Vector2(x, x * slope))
-		x += step
-	return points
 
 
 ## Martwy gracz spada na ziemię. W przepaści przestaje, gdy i tak widać już tylko czerń.
@@ -375,7 +360,7 @@ func _fall_dead(delta: float) -> void:
 	move_and_slide()
 
 
-## Postać przewraca się wokół przedniego dolnego rogu, coraz szybciej, a potem wszystko poza nią czernieje,
+## Postać przewraca się wokół przedniego dolnego rogu, coraz szybciej, a potem wszystko poza kółkiem wokół niej czernieje,
 ## a kamera najeżdża tak, że postać leży na środku ekranu.
 func _animate_death(delta: float) -> void:
 	var end := topple_time + blackout_time
@@ -394,6 +379,7 @@ func _animate_death(delta: float) -> void:
 	var dark := clampf((_death_time - topple_time) / blackout_time, 0.0, 1.0)
 	_blackout.modulate.a = dark
 	var body_center := _visual.transform * Vector2(0.0, -_stand_height / 2.0)
+	_blackout.position = body_center
 	_camera.position = _camera_place.lerp(body_center, smoothstep(0.0, 1.0, dark))
 	if _death_time >= end:
 		death_finished.emit()
