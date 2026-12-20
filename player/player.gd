@@ -343,7 +343,7 @@ func _ram(enemies: Array[Enemy]) -> bool:
 	for enemy in enemies:
 		if not _lose_hit_speed():
 			return false
-		enemy.die(velocity.x)
+		_defeat(enemy, velocity.x)
 		velocity.x = minf(velocity.x, speed) # Spowolnienie czuć od razu.
 	return true
 
@@ -391,6 +391,13 @@ func _update_attack(delta: float) -> void:
 	_kill(_enemies_in(_rect_ahead(attack_reach)))
 
 
+## Wspólne dla każdej śmierci wroga od gracza, także od zderzenia.
+func _defeat(enemy: Enemy, run_velocity: float) -> void:
+	enemy.die(run_velocity)
+	if enemy.refills_dash:
+		_dash_cooldown_left = 0.0
+
+
 ## Zabija wrogów i daje za każdego prędkość. Gwiazdki są tylko za zabicie mieczem
 ## w ostatniej chwili przed zderzeniem albo slide'em na zboczu. Dash i ground pound ich nie dają.
 func _kill(enemies: Array[Enemy]) -> void:
@@ -400,7 +407,7 @@ func _kill(enemies: Array[Enemy]) -> void:
 	var about_to_hit := _enemies_in(_rect_ahead(maxf(velocity.x, 0.0) * close_call_time))
 	for enemy in enemies:
 		var stylish := not _is_dashing and not _is_slamming and (_is_on_slope(enemy) if _is_sliding() else enemy in about_to_hit)
-		enemy.die(run_velocity)
+		_defeat(enemy, run_velocity)
 		speed = minf(speed + kill_speed_gain, max_speed)
 		if stylish:
 			_star_burst.burst(enemy.global_position, velocity.x, true)

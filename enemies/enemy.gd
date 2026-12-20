@@ -12,6 +12,8 @@ const GROUND_GAP := 4.0
 
 ## Warstwy, na których wróg może stać.
 @export_flags_2d_physics var ground_mask := 1
+## Zabicie tego wroga od razu odnawia dash. Tacy wrogowie są niebiescy, żeby gracz poznał ich po kolorze.
+@export var refills_dash := false
 
 @export_group("Śmierć")
 ## O ile szybciej od gracza zabity wróg leci w prawo (px/s).
