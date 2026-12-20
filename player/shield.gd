@@ -47,8 +47,8 @@ func reset() -> void:
 func _draw() -> void:
 	if _is_up:
 		var width := lerpf(0.3, 1.0, _raised)
-		draw_colored_polygon(_outline(Vector2(22.0 * width, 34.0)), rim_color)
-		draw_colored_polygon(_outline(Vector2(16.0 * width, 27.0)), color)
+		draw_colored_polygon(outline(Vector2(22.0 * width, 34.0)), rim_color)
+		draw_colored_polygon(outline(Vector2(16.0 * width, 27.0)), color)
 	if _flash_left > 0.0:
 		var life := _flash_left / flash_time
 		draw_arc(Vector2.ZERO, flash_radius * (1.0 - life * 0.6), -PI / 2.0, PI / 2.0, 24,
@@ -56,7 +56,7 @@ func _draw() -> void:
 
 
 ## Klasyczna tarcza: prosta góra i szpic na dole. half to połowa szerokości i wysokości.
-func _outline(half: Vector2) -> PackedVector2Array:
+static func outline(half: Vector2) -> PackedVector2Array:
 	return PackedVector2Array([
 		Vector2(-half.x, -half.y), Vector2(half.x, -half.y), Vector2(half.x, half.y * 0.2),
 		Vector2(half.x * 0.6, half.y * 0.65), Vector2(0.0, half.y), Vector2(-half.x * 0.6, half.y * 0.65),

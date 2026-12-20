@@ -38,12 +38,4 @@ func _draw() -> void:
 	if _charge > 0.0:
 		# Od góry, zgodnie z ruchem wskazówek zegara.
 		draw_arc(Vector2.ZERO, radius - ring_width / 2.0, -PI / 2.0, -PI / 2.0 + TAU * _charge, 48, color, ring_width, true)
-	_draw_symbol(color)
-
-
-## Strzałka w prawo, za którą ciągną się smugi.
-func _draw_symbol(color: Color) -> void:
-	draw_colored_polygon(PackedVector2Array([Vector2(1.0, -13.0), Vector2(19.0, 0.0), Vector2(1.0, 13.0)]), color)
-	draw_line(Vector2(-13.0, -7.0), Vector2(-2.0, -7.0), color, 4.0)
-	draw_line(Vector2(-18.0, 0.0), Vector2(-2.0, 0.0), color, 4.0)
-	draw_line(Vector2(-13.0, 7.0), Vector2(-2.0, 7.0), color, 4.0)
+	AbilityIcon.draw_dash(self, color)

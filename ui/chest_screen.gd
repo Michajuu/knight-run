@@ -12,6 +12,9 @@ enum Stage { FLYING, MASHING, OPENING, OPENED }
 @export var hits_needed := 10
 @export var fly_time := 0.6
 @export var chest_scale := 3.0
+## Rozmiar ikonki umiejętności i miejsce nad skrzynią (względem środka ekranu), do którego wyskakuje.
+@export var icon_scale := 1.9
+@export var icon_position := Vector2(0.0, -54.0)
 ## Obrót gwiazdek (rad/s). Każda kręci się w inną stronę.
 @export var star_spin := 0.8
 ## Przez tyle sekund od otwarcia atak nie zamyka ekranu, żeby mashowanie nie pominęło nagrody.
@@ -28,6 +31,7 @@ var _hit_tween: Tween
 @onready var _big_star: Polygon2D = %BigStar
 @onready var _small_star: Polygon2D = %SmallStar
 @onready var _chest: Chest = %Chest
+@onready var _icon: AbilityIcon = %Icon
 @onready var _title: Label = %Title
 @onready var _hint: Label = %Hint
 
@@ -57,6 +61,8 @@ func open(from: Transform2D, ability: Array) -> void:
 	_chest.rotation = 0.0
 	_chest.position = from.origin - _center.global_position
 	_chest.scale = from.get_scale()
+	_icon.ability_level = ability[0]
+	_icon.hide()
 	_dim.modulate.a = 0.0
 	_stars.scale = Vector2.ZERO
 	show()
@@ -105,6 +111,11 @@ func _hit() -> void:
 	_hint.text = _ability[2]
 	_hit_tween.tween_property(_chest, "opening", 1.0, 0.35).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	_hit_tween.tween_property(_stars, "scale", Vector2.ONE * 1.25, 0.35).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	_icon.position = Vector2(0.0, 20.0)
+	_icon.scale = Vector2.ONE * 0.1
+	_icon.show()
+	_hit_tween.tween_property(_icon, "position", icon_position, 0.45).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	_hit_tween.tween_property(_icon, "scale", Vector2.ONE * icon_scale, 0.45).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	_hit_tween.tween_callback(_finish_opening).set_delay(reward_time)
 
 
