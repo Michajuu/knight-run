@@ -4,6 +4,9 @@ extends Area2D
 
 signal reached
 
+## Widać ją tylko wtedy, gdy ukończenie poziomu da nową umiejętność (ustawia to level/level.gd).
+@onready var chest: Chest = $Chest
+
 
 func _ready() -> void:
 	body_entered.connect(_on_body_entered)

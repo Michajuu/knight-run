@@ -4,6 +4,8 @@ extends Node2D
 ## Węzeł ma włączone top_level, dlatego rysuje we współrzędnych świata.
 
 const SHAPE_RADIUS := 100.0
+## Pięcioramienna gwiazdka o promieniu SHAPE_RADIUS.
+static var shape := _make_shape()
 
 @export var count := 9
 @export var min_radius := 7.0
@@ -19,7 +21,6 @@ const SHAPE_RADIUS := 100.0
 
 ## Każda gwiazdka: pozycja, prędkość, promień, kąt, obrót na sekundę i pozostały czas życia.
 var _stars: Array[Dictionary] = []
-var _shape := _make_shape()
 
 
 func _process(delta: float) -> void:
@@ -57,7 +58,7 @@ func _draw() -> void:
 	for star in _stars:
 		var life: float = star.left / lifetime
 		draw_set_transform(star.position, star.angle, Vector2.ONE * star.radius * sqrt(life) / SHAPE_RADIUS)
-		draw_colored_polygon(_shape, Color(color, minf(life * 2.0, 1.0)))
+		draw_colored_polygon(shape, Color(color, minf(life * 2.0, 1.0)))
 
 
 ## Kształt ma stały rozmiar, a gwiazdki go skalują, bo bardzo małych wielokątów Godot nie umie narysować.

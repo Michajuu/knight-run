@@ -32,6 +32,14 @@ func _ready() -> void:
 	%Close.pressed.connect(_close)
 
 
+## Wpis umiejętności, która działa od podanego poziomu, albo pusta tablica.
+static func ability_from_level(number: int) -> Array:
+	for ability: Array in ABILITIES:
+		if ability[0] == number:
+			return ability
+	return []
+
+
 ## unlocked_level: najwyższy poziom, do którego gracz może wejść.
 func open(unlocked_level: int) -> void:
 	for row in _rows.get_children():

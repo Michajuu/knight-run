@@ -1,6 +1,7 @@
 [gd_scene format=3]
 
 [ext_resource type="Script" path="res://level/finish.gd" id="1"]
+[ext_resource type="Script" path="res://level/chest.gd" id="2"]
 
 [sub_resource type="RectangleShape2D" id="shape"]
 size = Vector2(64, 256)
@@ -17,3 +18,7 @@ polygon = PackedVector2Array(-32, -256, 32, -256, 32, 0, -32, 0)
 [node name="CollisionShape2D" type="CollisionShape2D" parent="."]
 position = Vector2(0, -128)
 shape = SubResource("shape")
+
+[node name="Chest" type="Node2D" parent="."]
+visible = false
+script = ExtResource("2")
