@@ -8,6 +8,10 @@ signal died
 ## Postać już leży, a wszystko poza kółkiem wokół niej jest czarne.
 signal death_finished
 
+## Od czego gracz zginął. Od SLIDE w dół to za mała prędkość i to, co ją ostatnio zabierało.
+## Podpowiedzi do każdej przyczyny są w ui/death_screen.gd.
+enum DeathCause { PIT, WALL, ENEMY, DEFLECTED, SLIDE, SHIELD, AIR, CLIMB }
+
 ## Co ile pikseli na trasie dasha sprawdzamy, czy gracz dotyka już wroga.
 const DASH_CHECK_STEP := 16.0
 
@@ -152,6 +156,7 @@ var _dash_cooldown_left := 0.0
 var _is_slamming := false
 ## Od śmierci do odrodzenia gracz tylko leży (albo spada) i na nic nie reaguje.
 var is_dead := false
+var death_cause := DeathCause.PIT
 var _death_time := 0.0
 ## Przy ścianie albo wrogu nie ma miejsca, żeby upaść przed siebie, więc stopy odjeżdżają do tyłu.
 var _topple_slip := 0.0
@@ -215,7 +220,7 @@ func _physics_process(delta: float) -> void:
 			var change := overspeed_loss if speed > cruise_speed else speed_growth
 			speed = move_toward(speed, cruise_speed, change * delta)
 		if speed < min_speed:
-			die()
+			die(_slowdown_cause())
 			return
 	if _is_slamming:
 		_slam(delta)
@@ -240,7 +245,7 @@ func _physics_process(delta: float) -> void:
 		apply_floor_snap()
 
 	if run_velocity > 0.0 and is_on_wall() and get_wall_normal().x < 0.0:
-		_bounce_back()
+		_bounce_back(DeathCause.WALL)
 		if is_dead:
 			return
 	elif is_on_floor():
@@ -328,10 +333,22 @@ func dash_charge() -> float:
 	return 1.0 - _dash_cooldown_left / dash_cooldown if _dash_cooldown_left > 0.0 else 1.0
 
 
-func die() -> void:
+## Co właśnie spowalnia gracza. Na ziemi bez slide'u i tarczy może to być tylko podjazd.
+func _slowdown_cause() -> DeathCause:
+	if _is_shielding:
+		return DeathCause.SHIELD
+	if not is_on_floor():
+		return DeathCause.AIR
+	if _is_low and _floor_slope() >= 0.0:
+		return DeathCause.SLIDE
+	return DeathCause.CLIMB
+
+
+func die(cause: DeathCause) -> void:
 	if is_dead:
 		return
 	is_dead = true
+	death_cause = cause
 	_death_time = 0.0
 	_stop_aiming()
 	_stop_attack()
@@ -437,9 +454,9 @@ func would_wall_kill() -> bool:
 
 
 ## Zabiera prędkość za uderzenie. Zwraca false, jeśli gracz od tego zginął.
-func _lose_hit_speed() -> bool:
+func _lose_hit_speed(cause: DeathCause) -> bool:
 	if would_wall_kill():
-		die()
+		die(cause)
 		return false
 	speed -= wall_speed_loss
 	_squash_on_wall()
@@ -447,8 +464,8 @@ func _lose_hit_speed() -> bool:
 
 
 ## Odrzut po uderzeniu w ścianę albo we wroga, który odbija ataki.
-func _bounce_back() -> void:
-	if _lose_hit_speed():
+func _bounce_back(cause: DeathCause) -> void:
+	if _lose_hit_speed(cause):
 		velocity.x = -wall_bounce_speed
 
 
@@ -464,7 +481,7 @@ func _get_deflected(enemy: Enemy) -> void:
 	velocity.y = minf(velocity.y, 0.0)
 	_coyote_left = 0.0
 	_jump_rising = false
-	_bounce_back()
+	_bounce_back(DeathCause.DEFLECTED)
 
 
 ## Zderzenie z wrogami bez ataku: giną, ale każdy zabiera prędkość. Wróg, który odbija ataki, przeżywa i odrzuca.
@@ -474,7 +491,7 @@ func _ram(enemies: Array[Enemy]) -> bool:
 		if enemy.deflects_attacks:
 			_get_deflected(enemy)
 			return false
-		if not _lose_hit_speed():
+		if not _lose_hit_speed(DeathCause.ENEMY):
 			return false
 		_defeat(enemy, velocity.x)
 		velocity.x = minf(velocity.x, speed) # Spowolnienie czuć od razu.

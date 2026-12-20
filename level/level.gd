@@ -40,7 +40,7 @@ func _ready() -> void:
 
 	_death_screen = DEATH_SCREEN_SCENE.instantiate()
 	add_child(_death_screen)
-	_player.death_finished.connect(_death_screen.show)
+	_player.death_finished.connect(_on_death_finished)
 	_death_screen.restart_pressed.connect(respawn_player)
 	_death_screen.quit_pressed.connect(get_tree().quit)
 
@@ -55,7 +55,7 @@ func _physics_process(_delta: float) -> void:
 	# Delta jest mniejsza, gdy gra zwalnia, a klatek fizyki na sekundę jest zawsze tyle samo.
 	_time += 1.0 / Engine.physics_ticks_per_second
 	if _player.global_position.y > _death_y:
-		_player.die()
+		_player.die(Player.DeathCause.PIT)
 
 
 func respawn_player() -> void:
@@ -68,6 +68,10 @@ func respawn_player() -> void:
 
 func _on_player_died() -> void:
 	_hud.fade_out(_player.topple_time, _player.blackout_time)
+
+
+func _on_death_finished() -> void:
+	_death_screen.show_death(_player.death_cause)
 
 
 func _on_finish_reached() -> void:
