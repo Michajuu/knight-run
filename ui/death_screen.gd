@@ -26,6 +26,10 @@ const HINTS := {
 		"Szkielet odbija ataki. Pokonasz go, trzymając tarczę (Q).",
 		"Szkieleta możesz też przeskoczyć (Spacja).",
 	],
+	Player.DeathCause.SPIKES: [
+		"Kolce zabijają, gdy liczba prędkości jest czerwona. Przeskocz je (Spacja).",
+		"Kolców nie da się zniszczyć. Odbijają nawet ground pound.",
+	],
 	Player.DeathCause.SLIDE: [
 		"Za wolno! Slide przyspiesza na zjazdach, a wszędzie indziej hamuje.",
 	],

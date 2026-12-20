@@ -1,7 +1,7 @@
 class_name Player
 extends CharacterBody2D
 ## Rycerz: cały czas biegnie w prawo, skacze, atakuje mieczem, dashuje we wrogów, spada na nich ground poundem i paruje tarczą.
-## Od ścian i szkieletów się odbija, a inni wrogowie go spowalniają.
+## Od ścian, szkieletów i kolców się odbija, a inni wrogowie go spowalniają.
 ## Robiąc slide na zjazdach, nabiera prędkości. Punkt (0, 0) sceny to stopy postaci.
 
 signal died
@@ -10,10 +10,13 @@ signal death_finished
 
 ## Od czego gracz zginął. Od SLIDE w dół to za mała prędkość i to, co ją ostatnio zabierało.
 ## Podpowiedzi do każdej przyczyny są w ui/death_screen.gd.
-enum DeathCause { PIT, WALL, ENEMY, DEFLECTED, SLIDE, SHIELD, AIR, CLIMB }
+enum DeathCause { PIT, WALL, ENEMY, DEFLECTED, SPIKES, SLIDE, SHIELD, AIR, CLIMB }
 
 ## Co ile pikseli na trasie dasha sprawdzamy, czy gracz dotyka już wroga.
 const DASH_CHECK_STEP := 16.0
+## Tyle pikseli od stóp w górę musi dotknąć kolców, żeby liczyło się to jako spadnięcie na nie, a nie uderzenie z boku.
+## Więcej, niż gracz przelatuje w jednej klatce ground pounda.
+const SPIKE_FEET_HEIGHT := 40.0
 
 ## Prędkość biegu na starcie i po każdym odrodzeniu (px/s).
 @export var base_speed := 600.0
@@ -35,11 +38,14 @@ const DASH_CHECK_STEP := 16.0
 @export var acceleration := 1600.0
 
 @export_group("Zderzenia")
-## Ile prędkości biegu zabiera uderzenie w ścianę albo we wroga (px/s).
+## Ile prędkości biegu zabiera uderzenie w ścianę, we wroga albo w kolce (px/s).
 ## Zabija, jeśli prędkość spadłaby przez to poniżej min_speed.
 @export var wall_speed_loss := 100.0
 ## Prędkość odrzutu w lewo po uderzeniu w ścianę albo we wroga, który odbija ataki (px/s). Inni wrogowie nie odrzucają.
 @export var wall_bounce_speed := 700.0
+## Prędkość, z jaką kolce wybijają w górę gracza, który na nie spadł (px/s). Przy 650 to ok. 1,4 kafelka.
+@export var spike_bounce_velocity := 650.0
+@export_flags_2d_physics var spike_mask := 8
 
 @export_group("Atak")
 ## Ile prędkości biegu daje zabicie wroga mieczem albo slide'em (px/s).
@@ -166,6 +172,8 @@ var _dash_target: Enemy
 var _is_dashing := false
 var _dash_cooldown_left := 0.0
 var _is_slamming := false
+## Gracz nie dotyka już kolców, które go odbiły. Dopóki dotyka, odlatując, nie odbijają go drugi raz.
+var _left_spikes := true
 ## Od śmierci do odrodzenia gracz tylko leży (albo spada) i na nic nie reaguje.
 var is_dead := false
 var death_cause := DeathCause.PIT
@@ -261,6 +269,7 @@ func _physics_process(delta: float) -> void:
 	var jumped := _update_jump(delta)
 
 	var run_velocity := velocity.x
+	var is_falling := not was_on_floor and velocity.y >= 0.0
 	var previous_y := global_position.y
 	move_and_slide()
 	if was_on_floor and not jumped and not is_on_floor():
@@ -282,6 +291,8 @@ func _physics_process(delta: float) -> void:
 			if descent < 0.0: # Za mała prędkość zabija w następnej klatce.
 				speed += descent * climb_speed_loss
 
+	if not _touch_spikes(is_falling):
+		return
 	_update_shield()
 	if not _update_attack(delta):
 		return
@@ -347,6 +358,7 @@ func respawn(spawn_position: Vector2) -> void:
 	_is_dashing = false
 	_dash_cooldown_left = 0.0
 	_is_slamming = false
+	_left_spikes = true
 	is_dead = false
 	_blackout.hide()
 	_camera_place.x = _camera_lead()
@@ -386,8 +398,9 @@ func die(cause: DeathCause) -> void:
 	velocity = Vector2(0.0, maxf(velocity.y, 0.0))
 	var forward := Vector2(_stand_height, 0.0).rotated(atan(_floor_slope()))
 	var blocked := test_move(global_transform.translated(Vector2(0.0, -4.0)), forward)
-	if not blocked: # Nie zasłania też wroga, który go zabił.
-		blocked = not _enemies_in(_rect_ahead(_stand_height)).is_empty()
+	if not blocked: # Nie zasłania też wroga albo kolców, które go zabiły.
+		var ahead := _rect_ahead(_stand_height)
+		blocked = not _enemies_in(ahead).is_empty() or _are_spikes_in(ahead)
 	_topple_slip = _stand_height if blocked else 0.0
 	_visual.show()
 	_dash_shape.hide()
@@ -499,6 +512,48 @@ func _lose_hit_speed(cause: DeathCause) -> bool:
 func _bounce_back(cause: DeathCause) -> void:
 	if _lose_hit_speed(cause):
 		velocity.x = -wall_bounce_speed
+
+
+## Kolce wybijają w górę gracza, który na nie spada (także ground poundem), a bieg trwa dalej.
+## Z boku odrzucają jak ściana. Jedno i drugie zabiera prędkość. Zwraca false, jeśli gracz od tego zginął.
+func _touch_spikes(is_falling: bool) -> bool:
+	var body := _body_rect()
+	if not _are_spikes_in(body):
+		_left_spikes = true
+		return true
+	# Odbity gracz dopiero odlatuje od kolców. Jeśli coś go zatrzymało, np. niski sufit, kolce działają znowu.
+	if not _left_spikes and (velocity.x < 0.0 or velocity.y < 0.0):
+		return true
+	var feet := Rect2(body.position.x, body.end.y - SPIKE_FEET_HEIGHT, body.size.x, SPIKE_FEET_HEIGHT)
+	if is_falling and _are_spikes_in(feet):
+		_left_spikes = false
+		_bounce_up()
+	elif velocity.x > 0.0: # W odrzucie gracz przelatuje przez bok kolców tak jak przez wrogów.
+		_left_spikes = false
+		_bounce_back(DeathCause.SPIKES)
+	return not is_dead
+
+
+func _bounce_up() -> void:
+	if not _lose_hit_speed(DeathCause.SPIKES):
+		return
+	if _is_slamming:
+		_is_slamming = false
+		velocity.x = speed
+	velocity = Vector2(minf(velocity.x, speed), -spike_bounce_velocity) # Spowolnienie czuć od razu.
+	_coyote_left = 0.0
+	_jump_rising = false
+	_squash_on_ground()
+
+
+func _are_spikes_in(area: Rect2) -> bool:
+	var rectangle := RectangleShape2D.new()
+	rectangle.size = area.size
+	var query := PhysicsShapeQueryParameters2D.new()
+	query.shape = rectangle
+	query.transform = Transform2D(0.0, area.get_center())
+	query.collision_mask = spike_mask
+	return not get_world_2d().direct_space_state.intersect_shape(query, 1).is_empty()
 
 
 ## Wróg odbija atak albo zderzenie: przeżywa, a gracz leci do tyłu i traci prędkość jak od ściany.
@@ -811,6 +866,8 @@ func _slam(delta: float) -> void:
 	velocity = Vector2(0.0, slam_speed)
 	move_and_slide()
 	if not _kill(_enemies_in(_body_rect())):
+		return
+	if not _touch_spikes(true) or not _is_slamming: # Kolce przerywają ground pound.
 		return
 	if is_on_floor():
 		_land_slam()
