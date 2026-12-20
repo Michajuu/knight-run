@@ -21,6 +21,15 @@ static func submit(level_name: String, time: int) -> bool:
 	return true
 
 
+## Kasuje wszystkie rekordy, a z nimi cały postęp (patrz level/progress.gd).
+static func clear() -> void:
+	if not FileAccess.file_exists(path):
+		return
+	var error := DirAccess.remove_absolute(path)
+	if error != OK:
+		push_warning("Nie udało się wyczyścić zapisu: %s" % error_string(error))
+
+
 ## Najlepszy czas poziomu albo -1, jeśli nikt go jeszcze nie przeszedł.
 static func best_time(level_name: String) -> int:
 	var file := ConfigFile.new()

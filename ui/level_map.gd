@@ -41,11 +41,18 @@ var _completed := 0
 
 
 func _ready() -> void:
+	reload()
+
+
+## Wczytuje postęp i stawia rycerza na jego polu.
+func reload() -> void:
 	_completed = Progress.completed_levels()
 	reachable = Progress.reachable_level()
 	place = last_place if last_place > 0 else maxi(_completed, 1)
 	_target = place
 	_knight = center(place)
+	is_standing = true
+	knight_moved.emit()
 
 
 func _process(delta: float) -> void:

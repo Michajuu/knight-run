@@ -3,6 +3,7 @@
 [ext_resource type="Script" path="res://ui/main_menu.gd" id="1"]
 [ext_resource type="Script" path="res://ui/level_map.gd" id="2"]
 [ext_resource type="PackedScene" path="res://ui/controls_panel.tscn" id="3"]
+[ext_resource type="PackedScene" path="res://ui/reset_panel.tscn" id="4"]
 
 [sub_resource type="StyleBoxFlat" id="button"]
 bg_color = Color(0.2, 0.45, 0.75, 1)
@@ -102,6 +103,19 @@ theme_override_styles/hover = SubResource("button_hover")
 theme_override_styles/pressed = SubResource("button_pressed")
 text = "Sterowanie"
 
+[node name="Reset" type="Button" parent="Info"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(200, 52)
+layout_mode = 2
+size_flags_vertical = 4
+focus_mode = 0
+theme_override_font_sizes/font_size = 24
+theme_override_colors/font_color = Color(1, 1, 1, 1)
+theme_override_styles/normal = SubResource("button")
+theme_override_styles/hover = SubResource("button_hover")
+theme_override_styles/pressed = SubResource("button_pressed")
+text = "Wyczyść zapis"
+
 [node name="Quit" type="Button" parent="Info"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(200, 52)
@@ -116,6 +130,11 @@ theme_override_styles/pressed = SubResource("button_pressed")
 text = "Wyjdź z gry"
 
 [node name="ControlsPanel" parent="." instance=ExtResource("3")]
+unique_name_in_owner = true
+visible = false
+layout_mode = 1
+
+[node name="ResetPanel" parent="." instance=ExtResource("4")]
 unique_name_in_owner = true
 visible = false
 layout_mode = 1
